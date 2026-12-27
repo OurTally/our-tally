@@ -1,0 +1,13 @@
+# Secrets: never commit
+.env
+.env.*
+!.env.example
+
+# Form photos show agents' ID and phone numbers: never commit
+*.jpg
+*.jpeg
+*.png
+*.pdf
+*.PDF
+
+node_modules/
