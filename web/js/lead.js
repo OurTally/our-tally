@@ -85,12 +85,12 @@ export function tallyWords({ tallied, waiting, missing }) {
 }
 
 /** Every form is tallied, waiting or missing. */
-export function progress({ tallied, waiting, missing }, votes, turnout) {
+export function progress({ tallied, waiting, missing }, turnout) {
   const n = tallied + waiting + missing;
   if (!n) return null;
   const rest = [waiting > 0 && t("progress.waiting", { text: inWords(waiting) }), missing > 0 && t("progress.missing", { text: inWords(missing) })].filter(Boolean).join(", ");
   return h("section", { class: "progress", "data-nosnippet": true }, h("div", { class: "wrap" }, h("h2", {}, tallyWords({ tallied, waiting, missing })), bar(tallied, waiting + missing),
-    rest && missing < n && h("p", {}, `${rest.charAt(0).toUpperCase()}${rest.slice(1)}. `, votes && t("progress.can_change")), turnout)); // all missing: the title says it
+    rest && missing < n && h("p", {}, `${rest.charAt(0).toUpperCase()}${rest.slice(1)}.`), turnout)); // all missing: the title says it
 }
 
 /** For an area: the turnout, and behind a tap what it was worked out from. The API gives it only from forms that have every figure it needs. */

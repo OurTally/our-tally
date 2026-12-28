@@ -29,7 +29,7 @@ export default {
 "status.checking": "Waiting to be tallied",
 "status.review": "A reviewer is looking at it",
 "status.unusable": "This form cannot be used",
-"status.missing": "Missing",
+"status.missing": "Outstanding",
 "status.waiting": "Waiting to be tallied",
 
 
@@ -191,8 +191,7 @@ export default {
 "progress.some": "{tallied} of {n} forms tallied",
 "progress.percent": "{percent}% of forms tallied",
 "progress.waiting": "{text} waiting to be tallied",
-"progress.missing": "{text} missing",
-"progress.can_change": "The lead can still change.",
+"progress.missing": "{text} outstanding",
 "progress.list": "Forms tallied",
 "progress.short": "{tallied} of {n}",
 "progress.of": "{tallied} of {n} tallied",

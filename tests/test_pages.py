@@ -79,11 +79,11 @@ def test_votes_read_by_ai_and_by_people_are_added() -> None:
     assert who_leads.headline(rows, 0) == "No forms yet"
 
 
-@pytest.mark.parametrize(("far", "said"), [((46228, 1, 0), "99% of forms tallied 1 waiting to be tallied. The lead can still change."),
-                                           ((0, 3, 9), "0 of 12 forms tallied 3 waiting to be tallied, 9 missing. The lead can still change."),
+@pytest.mark.parametrize(("far", "said"), [((46228, 1, 0), "99% of forms tallied 1 waiting to be tallied."),
+                                           ((0, 3, 9), "0 of 12 forms tallied 3 waiting to be tallied, 9 outstanding."),
                                            ((12, 0, 0), "All 12 forms tallied"), ((31, 5, 0), "31 of 36 forms tallied")])
 def test_progress_is_never_rounded_up(far: tuple[int, int, int], said: str) -> None:
-    shown = " ".join(re.sub(r"<[^>]+>", " ", pages.progress(dict(zip(("tallied", "waiting", "missing"), far, strict=True)), True)).split())
+    shown = " ".join(re.sub(r"<[^>]+>", " ", pages.progress(dict(zip(("tallied", "waiting", "missing"), far, strict=True)))).split())
     assert shown.startswith(said)
 
 
@@ -111,7 +111,7 @@ def test_results_are_in_the_page_with_their_time_but_not_in_its_head(site: Site)
     for path in (f"/{e}/president", f"/{e}/president/tana", f"/{e}/president/tana/bura", f"/{e}/president/tana/bura/chewele"):
         page = get(site, path)
         shown = text(page)
-        assert "2 leads by 10 votes" in shown and "1 of 3 forms tallied" in shown and "2 missing" in shown, shown
+        assert "2 leads by 10 votes" in shown and "1 of 3 forms tallied" in shown and "2 outstanding" in shown, shown
         assert re.search(r"Updated \d+ \w+ 20\d\d at \d\d:\d\d Nairobi time\.", shown)
         assert re.search(r"Person 2 P2 55 55\.0% Person 1 P1 45 45\.0% Valid votes 100 ", shown)
         h1 = re.findall(r"<h1.*?</h1>", page, re.DOTALL)
@@ -163,7 +163,7 @@ def test_a_stream_without_a_form_says_so_at_the_same_address(site: Site) -> None
     site.status("open")
     path = f"/{slug(site)}/president/tana/bura/chewele/example-primary-school/stream-2"
     r = site.web.get(path)
-    assert "President Missing" in text(r.text) and r.headers["cache-control"] == "no-cache"
+    assert "President Outstanding" in text(r.text) and r.headers["cache-control"] == "no-cache"
     assert "Stream 2 of 2" in text(r.text)
 
 

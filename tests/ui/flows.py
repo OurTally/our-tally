@@ -15,7 +15,6 @@ def choose_a_seat(_: BrowserContext, page: Page) -> None:
     page.get_by_role("link", name="Mfano").first.click()
     page.get_by_role("link", name="Mfano North").click()
     expect(page.locator(".headline", has_text="No forms yet")).to_be_visible()
-    expect(page.get_by_text("The lead can still change.")).to_have_count(0)
     shot(page, "home-no-forms", True)
     page.get_by_role("navigation", name="Where you are").get_by_role("link", name="Mfano").click()
     expect(page.get_by_role("heading", name="Choose a constituency", level=1)).to_be_visible()
@@ -41,11 +40,10 @@ def who_leads(_: BrowserContext, page: Page) -> None:
         shot(page, f"lead-{'-'.join(map(str, given))}", True)
     expect(page.get_by_role("heading", name="51% of forms tallied")).to_be_visible()
     votes[:] = [9, 4]
-    for tallied, missing, title, change in ((46228, 1, "99% of forms tallied", 1), (46229, 0, "All 46,229 forms tallied", 0), (0, 9, "0 of 46,229 forms tallied", 1)):
+    for tallied, missing, title in ((46228, 1, "99% of forms tallied"), (46229, 0, "All 46,229 forms tallied"), (0, 9, "0 of 46,229 forms tallied")):
         far |= {"tallied": tallied, "missing": missing, "waiting": 46229 - tallied - missing}
         page.goto(BASE)
         expect(page.get_by_role("heading", name=title)).to_be_visible()
-        expect(page.get_by_text("The lead can still change.")).to_have_count(change)
 
 
 @flow
@@ -210,7 +208,7 @@ def forms_tallied(_: BrowserContext, page: Page) -> None:
     """Tallied is what is in the tally, whoever read it. There is one column of votes."""
     page.goto(BASE)
     expect(page.get_by_role("heading", name="8 of 12 forms tallied")).to_be_visible()
-    expect(page.locator(".progress")).to_contain_text("2 waiting to be tallied, 2 missing.")
+    expect(page.locator(".progress")).to_contain_text("2 waiting to be tallied, 2 outstanding.")
     expect(page.locator(".all thead th")).to_have_text(["Candidate", "Votes", "Share"])
     votes = [int(n.replace(",", "")) for n in page.locator(".all tbody td b").all_inner_texts()]
     expect(page.locator(".all tfoot td").first).to_have_text(f"{sum(votes):,}")

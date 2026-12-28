@@ -85,7 +85,7 @@ function results() {
     result && h("h1", { class: "hide-text" }, `${officeName(office)}, ${path.at(-1)?.name ?? t("home.kenya")}`), // the headline is no title: it changes
     h("section", { class: "wrap lead", "data-nosnippet": Boolean(result) }, h("div", { class: "which" }, h("p", {}, election.name), choice(offices, path)),
       result ? lead(result, rows) : h("h1", {}, t(`home.choose_${NEXT[path.length]}`)), otherElections(elections)),
-    progress(far, rows.length > 1 && rows[0].votes > 0 && rows[1].votes !== null, result && areaTurnout(result))];
+    progress(far, result && areaTurnout(result))];
 }
 const table = () => candidates(now.result ? ranked(now.result.candidates) : [], order, (name) => {
   order = name;

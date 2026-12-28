@@ -130,7 +130,7 @@ def polling_stations_of_a_ward(_: BrowserContext, page: Page) -> None:
     page.locator(".in-ward").scroll_into_view_if_needed()
     rows = page.locator(".stations li li")
     expect(rows).to_have_count(12)
-    expect(rows.filter(has_text="Missing")).to_have_count(3)
+    expect(rows.filter(has_text="Outstanding")).to_have_count(3)
     expect(rows.filter(has_text="Waiting to be tallied")).to_have_count(1)
     assert "Polling station 1 of 3" in rows.first.inner_text().replace("\xa0", " ")
     rows.first.locator("a").click()

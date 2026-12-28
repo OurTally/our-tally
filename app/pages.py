@@ -10,7 +10,7 @@ from html import escape
 from app.addresses import Place
 from app.config import settings
 from app.db import Row
-from app.who_leads import compared, headline, ranked, two
+from app.who_leads import headline, ranked, two
 from app.words import in_words, t, when
 
 LEVEL = {"president": 0, "governor": 1, "senator": 1, "woman_representative": 1, "mp": 2, "mca": 3}  # where the seat is voted for
@@ -60,7 +60,7 @@ def area_head(place: Place, address: str, searchable: bool) -> Head:
 # A results page -----------------------------------------------------------------------------------------------
 
 
-def progress(far: Row, can_change: bool) -> str:
+def progress(far: Row) -> str:
     tallied, waiting, missing = far["tallied"], far["waiting"], far["missing"]
     n = tallied + waiting + missing
     if not n:
@@ -70,8 +70,7 @@ def progress(far: Row, can_change: bool) -> str:
              else t("progress.percent", percent=percent) if n > 999 and percent else t("progress.some", tallied=tallied, n=n))
     rest = ", ".join([*([t("progress.waiting", text=in_words(waiting))] if waiting else []),
                       *([t("progress.missing", text=in_words(missing))] if missing else [])])
-    said = " ".join([f"{rest[0].upper()}{rest[1:]}.", *([t("progress.can_change")] if can_change else [])]) if rest else ""
-    more = f"<p>{escape(said)}</p>" if rest and missing < n else ""  # when all are missing the title says it
+    more = f"<p>{escape(rest[0].upper() + rest[1:])}.</p>" if rest and missing < n else ""  # when all are missing the title says it
     return (f'<section class="progress" data-nosnippet><div class="wrap"><h2>{escape(title)}</h2>{_bar(tallied, n)}{more}'
             f"{_turnout(far)}</div></section>")
 
@@ -114,13 +113,13 @@ def area_top(place: Place, result: Row | None, far: Row, links: Links) -> str:
         elections = f'<p class="others">{escape(t("home.others"))} {" ".join(f"""<a href="{escape(a)}">{escape(name)}</a>""" for a, name in links.elections)}</p>'
     if result is None:
         choose = escape(t(f"home.choose_{NEXT[len(place.path)]}"))
-        return f'{trail}<section class="wrap lead" data-server>{which}<h1>{choose}</h1>{elections}</section>' + progress(far, False)
+        return f'{trail}<section class="wrap lead" data-server>{which}<h1>{choose}</h1>{elections}</section>' + progress(far)
     updated = f' {escape(t("home.updated", time=when(result["updated_at"])))}' if result["updated_at"] else ""
     return (f'{trail}<h1 class="hide-text">{escape(office)}, {escape(where(place.path))}</h1>'
             f'<section class="wrap lead" data-nosnippet data-server>{which}'
             f'<p class="headline">{escape(headline(rows, result["forms_total"] - result["missing"]))}</p>{two(rows)}'
             + (f'<p class="off">{escape(t("home.not_official"))}{updated}</p>' if result["tallied"] else "") + elections + "</section>"
-            + progress(far, len(rows) > 1 and compared(rows) and bool(rows[0]["votes"])))
+            + progress(far))
 
 
 def rows_of(links: Iterable[tuple[str, str, Row | None]]) -> str:
