@@ -71,6 +71,8 @@ def preprocess(version_id: str, generation: int) -> None:
     with tx() as c:
         if settle.advance(c, version_id, generation, "preprocessed"):
             c.execute("UPDATE form_versions SET prep = %s WHERE id = %s", (Jsonb(prep), version_id))
+            if prep["cut_off"]:
+                flag(c, version_id, "cut_off")
             if pages > len(found):
                 flag(c, version_id, "several_pages")  # the others are not read
             enqueue(c, "first_pass", version_id, generation)
@@ -196,11 +198,13 @@ def save(form: Form, page: Page, more: Sequence[Page] = ()) -> Row:
     boxes: dict[str, str] = {}
     empty: list[str] = []
     at_border: list[str] = []
+    cut: list[str] = []
     crossed: dict[str, list[str]] = {}
     for block in page.layout.blocks if page.layout else ():
         seen = ink.look(page.image, block)
         empty += seen.empty
         at_border += border.ink_at_border(page.image, block)
+        cut += block.fields if border.cut_off(page.image, block) else ()
         crossed |= lines.crossed_out(page.image, block)
         close_ups = cuts.close_ups(page.image, block, seen.shift)
         for f, picture in (close_ups if seen.left else cuts.row_pictures(page.image, block, seen.shift)).items():
@@ -226,7 +230,7 @@ def save(form: Form, page: Page, more: Sequence[Page] = ()) -> Row:
         "page": whole, "original": whole if page.original is None else put("original", page.original, 2400), "table": table,
         "crops": crops, "asks": asks, "boxes": boxes, "looks": images.LOOKS, "gate": not why, "why": why,
         "ocr": printed_heading(page), **page.codes, "other_station": other,
-        "empty_boxes": empty, "ink_at_border": at_border, "crossed_out": crossed, "tables": tables,
+        "empty_boxes": empty, "ink_at_border": at_border, "cut_off": cut, "crossed_out": crossed, "tables": tables,
         "more_pages": [put(f"page-{i}", p.image, 2400) for i, p in enumerate(more, 2)],
     }  # fmt: skip
     return out

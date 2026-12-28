@@ -50,6 +50,8 @@ These are the owner's decisions. Do not change them without asking.
 - **Volunteers have only minutes.** Ask them where AI had trouble, never about a number that every reading saw alike.
   Never about the registered voters: we have IEBC's list, so that figure holds no form back.
   Practice questions are 1 to 5 for each person, hidden among the real ones.
+- **A scan that is cut off** in the middle of the votes: AI may settle what it reads whole and what adds up. Every doubt about
+  those numbers goes to a reviewer, never to volunteers, who would type the digits that are left. The form page says so.
 - **Nobody confirms their own answer,** the owner included. Never fill in a decision for a person.
 - **The officer's remarks** are saved word for word with each form. They never settle a vote, and stay hidden while a
   number of that form is in doubt.

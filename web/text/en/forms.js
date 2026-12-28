@@ -27,6 +27,7 @@ export default {
 "form.totals_differ": "The form gives this total twice, and the two do not match.",
 
 "flag.iebc_disregarded": "IEBC set this form aside. A reviewer is looking at it.",
+"flag.cut_off": "IEBC's scan is cut off at the edge of the votes.",
 "flag.cannot_be_opened": "This file cannot be opened.",
 "flag.total_left_blank": "Total left blank",
 "flag.sums_differ": "The officer's total is wrong. We add up each candidate's votes ourselves.",

@@ -113,6 +113,13 @@ def is_report(c: Conn, task: Row) -> bool:
         "SELECT 1 FROM reports WHERE task_id = %s LIMIT 1", (task["id"],)).fetchone() is not None  # fmt: skip
 
 
+def _cut_off(c: Conn, version_id: str, kind: str, field: str) -> bool:
+    """The scan ends in the middle of this number. Volunteers would type the digits that are left, so a reviewer looks."""
+    row = c.execute("SELECT prep->'cut_off' AS cut FROM form_versions WHERE id = %s", (version_id,)).fetchone()
+    cut = (row and row["cut"]) or []
+    return bool(cut) and (kind == "whole_form" or field in cut)
+
+
 def add_task(
     c: Conn, version_id: str, kind: str, field: str, reason: str, for_reviewer: bool = False, x: int = 0, priority: int = 9
 ) -> str:
@@ -125,6 +132,7 @@ def add_task(
     disputed = reason in ("report", "derived_mismatch")
     ai_look = "waiting" if reason == "report" and kind != "detail" else None
     x = max(x, setting(c, "answers_needed")["close_or_disputed" if disputed else "normal"])
+    for_reviewer = for_reviewer or _cut_off(c, version_id, kind, field)
     live = live_tasks(c, version_id).get(field)
     if live:
         x, priority = max(x, live["answers_needed"]), min(priority, live["priority"])
