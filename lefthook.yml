@@ -1,0 +1,25 @@
+# Set up once with: uv run lefthook install
+pre-commit:
+  parallel: true
+  jobs:
+    - name: lines
+      run: ops/check_lines.sh
+    - name: old browsers
+      glob: "web/**"
+      run: python3 ops/check_old_browsers.py
+    - name: ruff
+      glob: "*.py"
+      run: uv run ruff check --force-exclude {staged_files}
+    - name: mypy
+      glob: "app/**/*.py"
+      run: uv run mypy app
+    - name: secrets and photos
+      run: ops/check_staged.sh
+commit-msg:
+  jobs:
+    - name: message
+      run: ops/check_message.sh {1}
+pre-push:
+  jobs:
+    - name: author
+      run: ops/check_author.sh

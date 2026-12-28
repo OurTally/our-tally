@@ -9,6 +9,8 @@
 *.png
 *.pdf
 *.PDF
+!web/share-1.png
+!web/share/*.png
 
 node_modules/
 .venv/

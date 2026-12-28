@@ -1,49 +1,154 @@
 # Local stack. Production uses the same images, with Cloudflare R2 in place of the s3 service.
+x-safe: &safe
+  read_only: true
+  tmpfs: ["/tmp:size=256m,mode=1777"]
+  cap_drop: [ALL]
+  security_opt: ["no-new-privileges:true"]
+  pids_limit: 200
+  logging: {driver: json-file, options: {max-size: 10m, max-file: "3"}}
+  restart: unless-stopped
+
 x-app: &app
+  <<: *safe
   build: .
-  env_file: [{path: .env, required: false}]
-  environment: &env
-    DATABASE_URL: postgresql://ourtally:ourtally@db:5432/ourtally
-    S3_ENDPOINT: http://s3:7070
-    S3_ACCESS_KEY: ourtally
-    S3_SECRET_KEY: ourtally-local-only
-    S3_BUCKET: ourtally-forms
+  image: ${COMPOSE_PROJECT_NAME}-app      # one image, so the API and the workers always run the same code
+  environment: &env                       # what they all need. Each service below adds only what it needs itself
+    LOCAL: ${LOCAL:-false}                # true: turns off the bot check and the secret key check. Never in production
+    DATABASE_URL: postgresql://ourtally_app:${APP_DB_PASSWORD:-ourtally-app}@db:5432/ourtally
+    S3_ENDPOINT: ${S3_ENDPOINT:-http://s3:7070}
+    S3_REGION: ${S3_REGION:-us-east-1}
+    S3_ACCESS_KEY: ${S3_ACCESS_KEY:-ourtally}
+    S3_SECRET_KEY: ${S3_SECRET_KEY:-ourtally-local-only}
+    S3_BUCKET: ${S3_BUCKET:-ourtally-forms}
+    # Postgres allows 100 connections. The services below may open 62 together, with 5 more for the queue of each worker included
+    DB_POOL_SIZE: 2
   depends_on:
     setup: {condition: service_completed_successfully}
-  restart: unless-stopped
+  networks: [data]
 
 services:
   db:
-    image: docker.io/library/postgres:18
-    environment: {POSTGRES_USER: ourtally, POSTGRES_PASSWORD: ourtally, POSTGRES_DB: ourtally}
+    <<: *safe
+    image: docker.io/library/postgres:18.7-trixie@sha256:6ffe8a1f493d046f17c6ba72238347d9b9c63bf90d1dd385ecee394942eaf8bc
+    user: postgres
+    environment: {POSTGRES_USER: ourtally, POSTGRES_PASSWORD: "${DB_OWNER_PASSWORD:-ourtally}", POSTGRES_DB: ourtally}
     volumes: ["db:/var/lib/postgresql"]
+    tmpfs: ["/tmp:size=64m,mode=1777", "/var/run/postgresql:size=1m,mode=1777"]
+    networks: [data, out]
     ports: ["127.0.0.1:55432:5432"]
-    healthcheck: {test: ["CMD-SHELL", "pg_isready -U ourtally"], interval: 2s, timeout: 3s, retries: 30}
+    mem_limit: 2g
+    stop_grace_period: 60s
+    # over TCP: during first start Postgres answers on its socket before it is really ready
+    healthcheck: {test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U ourtally"], interval: 5s, timeout: 3s, retries: 30}
 
   s3:                                       # S3-compatible storage backed by a plain folder
-    image: docker.io/versity/versitygw:latest
-    command: ["--port", ":7070", "posix", "/data"]
-    environment: {ROOT_ACCESS_KEY: ourtally, ROOT_SECRET_KEY: ourtally-local-only}
+    <<: *safe
+    image: docker.io/versity/versitygw:v1.12.0@sha256:6c597c8e9f7aa4ea25ebc1c414349949d1b385a08eac84705e1ec2a876bb8158
+    command: ["--port", ":7070", "--health", "/health", "--quiet", "posix", "/data"]
+    environment: {ROOT_ACCESS_KEY: "${S3_ACCESS_KEY:-ourtally}", ROOT_SECRET_KEY: "${S3_SECRET_KEY:-ourtally-local-only}"}
     volumes: ["s3:/data"]
+    networks: [data, out]
     ports: ["127.0.0.1:57070:7070"]
+    mem_limit: 1g
+    healthcheck: {test: ["CMD", "wget", "-qO-", "http://127.0.0.1:7070/health"], interval: 5s, timeout: 3s, retries: 30}
 
-  setup:                                    # creates the tables, the queues and the bucket, then exits
+  setup:                                    # creates the tables, queues, bucket and the app's login, then exits. ops/ uses it too
     <<: *app
     command: ["python", "-m", "app.setup"]
-    depends_on: {db: {condition: service_healthy}, s3: {condition: service_started}}
+    environment:
+      <<: *env
+      DATABASE_URL: postgresql://ourtally:${DB_OWNER_PASSWORD:-ourtally}@db:5432/ourtally   # the owner: only here
+      APP_DB_PASSWORD: ${APP_DB_PASSWORD:-ourtally-app}
+    networks: [data, out]                   # `out` for ops.copies, which sends backups to a second place
+    depends_on: {db: {condition: service_healthy}, s3: {condition: service_healthy}}
     restart: "no"
+    mem_limit: 512m
 
   api:
     <<: *app
-    command: ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000", "--proxy-headers"]
+    # A request through the port below arrives from the gateway (Docker) or from this container's own address (rootless
+    # Podman). Only those may say who the visitor is.
+    command: ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000", "--no-access-log", "--proxy-headers", "--forwarded-allow-ips", "10.213.77.1,10.213.77.2,10.213.78.1,10.213.78.2"]
+    environment:
+      <<: *env
+      DB_POOL_SIZE: 20
+      SECRET_KEY: ${SECRET_KEY:-local-only}
+      TURNSTILE_SECRET: ${TURNSTILE_SECRET:-}
+      TURNSTILE_SITE_KEY: ${TURNSTILE_SITE_KEY:-}
+      SITE_URL: ${SITE_URL:-http://localhost:58000}
+      SEARCH_ON: ${SEARCH_ON:-false}         # true only from launch: then search engines may show the results pages
+      VAPID_PRIVATE_KEY: ${VAPID_PRIVATE_KEY:-}   # the page needs its public half
+    networks: {data: {ipv4_address: 10.213.78.2}, out: {ipv4_address: 10.213.77.2}}
     ports: ["127.0.0.1:58000:8000"]
+    mem_limit: 3g                           # opening one uploaded file may take 2 GB
+    ulimits: {nofile: 65536}                # each open results page holds a connection, see app/routes/stream.py
+    healthcheck: {test: ["CMD", "python", "-c", "import urllib.request as u; u.urlopen('http://127.0.0.1:8000/healthz', timeout=8)"], interval: 15s, timeout: 10s, retries: 4, start_period: 20s}
 
-  preprocess:                               # queue 1: ordinary computing
+  preprocess:                               # queue 1: ordinary computing. Opens untrusted files, so it has no internet and no keys.
+    # With storage outside this stack, add the network `out`, and let the firewall allow only that storage
     <<: *app
-    command: ["python", "-m", "app.workers.run", "preprocess", "--jobs", "2"]
+    command: ["python", "-m", "app.workers.run", "preprocess"]
+    environment:
+      <<: *env
+      DB_POOL_SIZE: 6
+      PREPROCESS_JOBS: ${PREPROCESS_JOBS-2}             # these limits: README.md. `-` and not `:-`, because empty means no limit
+      PREPROCESS_PER_MINUTE: ${PREPROCESS_PER_MINUTE-60}
+    mem_limit: 2g
+    cpus: 2
+    stop_grace_period: 5m                   # longer than a running job gets to finish: GRACE in app/workers/run.py
 
   readers:                                  # queues 2 and 3: AI reading, mostly waiting on the network
     <<: *app
-    command: ["python", "-m", "app.workers.run", "first_pass", "second_pass", "--jobs", "20"]
+    command: ["python", "-m", "app.workers.run", "first_pass", "second_pass"]
+    environment:
+      <<: *env
+      DB_POOL_SIZE: 20                    # as many as the jobs of both queues
+      OPENROUTER_API_KEY: ${OPENROUTER_API_KEY:-}
+      AI_FORM_LIMIT_USD: ${AI_FORM_LIMIT_USD:-0.30}
+      AI_TABLE_LIMIT_USD: ${AI_TABLE_LIMIT_USD:-2}
+      FIRST_PASS_MODELS: ${FIRST_PASS_MODELS:-}      # empty: the models in app/workers/openrouter.py
+      SECOND_PASS_MODELS: ${SECOND_PASS_MODELS:-}
+      FIRST_PASS_JOBS: ${FIRST_PASS_JOBS-14}
+      SECOND_PASS_JOBS: ${SECOND_PASS_JOBS-6}
+      FIRST_PASS_PER_MINUTE: ${FIRST_PASS_PER_MINUTE-80}
+      SECOND_PASS_PER_MINUTE: ${SECOND_PASS_PER_MINUTE-40}
+      AI_REQUESTS_PER_MINUTE: ${AI_REQUESTS_PER_MINUTE-4000}
+      AI_TOKENS_PER_MINUTE: ${AI_TOKENS_PER_MINUTE-800000}
+    networks: [data, out]
+    mem_limit: 2g
+    stop_grace_period: 5m
 
-volumes: {db: {}, s3: {}}
+  watch:                                    # tells us when something breaks. Waits for nothing, so it also works when setup or db fails
+    <<: *app
+    command: ["sh", "-c", "trap 'exit 0' TERM; while sleep 60 & wait $$!; do python -m app.watch; done"]
+    environment:
+      <<: *env
+      ALERT_WEBHOOK: ${ALERT_WEBHOOK:-}
+    volumes: ["watch:/state"]
+    depends_on: {}
+    networks: [data, out]
+    mem_limit: 512m
+    stop_grace_period: 60s                  # a round may take 55 s
+
+  invitations:                              # asks helpers to come when there is work
+    <<: *app
+    profiles: ["invitations"]               # only when asked for: docker compose --profile invitations up -d
+    command: ["python", "-m", "app.invitations"]
+    environment:
+      <<: *env
+      VAPID_PRIVATE_KEY: ${VAPID_PRIVATE_KEY:-}
+      SITE_URL: ${SITE_URL:-http://localhost:58000}
+    networks: [data, out]
+    mem_limit: 512m
+    restart: on-failure:3                   # without a key it says so and stops
+    stop_signal: SIGINT                     # Python ignores SIGTERM as process 1
+    stop_grace_period: 30s
+
+networks:                                   # `ip_range` keeps the fixed addresses of the api free
+  data:                                     # db, storage and what uses them: no way out to the internet
+    internal: true
+    ipam: {config: [{subnet: 10.213.78.0/24, ip_range: 10.213.78.128/25}]}
+  out:                                      # for services that need the internet, or a port on this computer
+    ipam: {config: [{subnet: 10.213.77.0/24, ip_range: 10.213.77.128/25}]}
+
+volumes: {db: {}, s3: {}, watch: {}}
