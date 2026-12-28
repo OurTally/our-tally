@@ -1,0 +1,33 @@
+/* Where a candidate's votes are, opened below the name. spread.js loads this. */
+.all .spread td { padding: 0 0 1.25rem .75rem; text-align: left; white-space: normal; }
+.spread p { margin: 0 0 .5rem; }
+.spread ul, .stations ul { list-style: none; max-width: none; margin: 0; padding: 0; }
+.spread li { margin: 0; border-top: 1px solid var(--rule); }
+.spread a { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: .2rem 1rem; align-items: center; padding-block: .7rem; color: var(--ink); text-decoration: none; }
+.spread a { position: relative; padding-right: 1.5rem; }
+.spread a::after { content: ""; position: absolute; right: .2rem; top: calc(50% - .3rem); width: .55rem; height: .55rem; border: solid currentColor; border-width: 0 2px 2px 0; transform: rotate(-45deg); }
+.spread a:hover b, .spread a:focus-visible b { text-decoration: underline; }
+.spread a b { font-size: inherit; overflow-wrap: anywhere; }
+.spread .bar { grid-column: 1 / -1; }
+.spread .bar .done { background: var(--ink); }
+.spread a .soft { grid-column: 1 / -1; }
+
+/* The polling stations of a ward. The two that lead and the others: full, striped and empty */
+.stations h3 { margin: 0 0 .2rem; padding-top: .9rem; }
+.stations a, .stations > li > details > summary { display: grid; grid-template-columns: minmax(0, 1fr); gap: .3rem; position: relative; padding-right: 1.75rem !important; }
+.stations a::after, .stations summary::after { content: ""; position: absolute; right: .3rem; top: calc(50% - .3rem); width: .55rem; height: .55rem; border: solid currentColor; border-width: 0 2px 2px 0; transform: rotate(-45deg); }
+.stations summary::after { top: calc(50% - .5rem); transform: rotate(45deg); }
+.stations details[open] > summary::after { top: calc(50% - .15rem); transform: rotate(225deg); }
+.stations summary .name { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 1rem; }
+.stations a .status { margin: 0; }
+.stations li li { margin: 0; padding-left: 1rem; }
+.stations li li + li { border-top: 1px solid var(--rule); }
+.stations .words { display: flex; flex-wrap: wrap; gap: 0 1.1rem; }
+.split { display: flex; height: 16px; border: 2px solid var(--ink); background: var(--paper); }
+.split span { flex: 0 1 0; min-width: 2px; }
+.split span + span { border-left: 2px solid var(--ink); }
+.key { display: flex; flex-wrap: wrap; gap: .2rem 1.25rem; }
+.key i { display: inline-block; width: 26px; height: 16px; margin-right: .5rem; border: 2px solid var(--ink); vertical-align: -2px; }
+.part-0 { background: var(--ink); }
+.part-1 { background: repeating-linear-gradient(135deg, var(--ink) 0 2px, var(--paper) 2px 7px); }
+.part-2 { background: var(--paper); }

@@ -1,0 +1,19 @@
+/* Admin: setting up an election */
+a.main { color: var(--on); }
+.switch a.button { flex: none; white-space: nowrap; }
+.form-page { padding: 0; border: 1px solid var(--rule); background: none; width: 100%; height: auto; }
+.form-page img { display: block; width: 100%; height: auto; }
+.ballot { padding-left: 2.5rem; margin: 0 0 1.5rem; }
+.ballot li { padding-block: .4rem; }
+.ballot li::marker { font-weight: 700; }
+.problems { margin-bottom: 1.5rem; }
+.differs { font-weight: 700; }
+.old-new { margin: 0; }
+.old-new div { margin-bottom: .3rem; }
+.old-new dt, .old-new dd { display: inline; margin: 0; overflow-wrap: anywhere; }
+.old-new dt::after { content: ": "; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.rows .files a { display: inline-block; color: var(--green); text-decoration: underline; }
+.files a + a { margin-left: 1.5rem; }
+.rows a.button { align-items: center; }
+.table .n { width: auto; }

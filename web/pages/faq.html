@@ -1,0 +1,28 @@
+<link rel="stylesheet" href="/web/css/faq.css">
+<h1>{{faq.title}}</h1>
+<div class="faq">
+<details id="tallied" open><summary>{{faq.tallied}}</summary><p>{{faq.tallied_1}}</p><p>{{faq.tallied_2}}</p><p>{{faq.tallied_3}}</p></details>
+<details id="iebc"><summary>{{faq.iebc}}</summary><p>{{faq.iebc_1}} <a class="tap" href="https://www.iebc.or.ke" rel="noopener">iebc.or.ke</a></p></details>
+<details id="form"><summary>{{faq.form}}</summary><p>{{faq.form_1}}</p></details>
+<details id="how"><summary>{{faq.how}}</summary><ol class="steps">
+<li><div class="pic"><svg viewBox="0 0 200 70" width="200" height="70" aria-hidden="true"><path class="paper" d="M0 3 200 0V67L0 70Z"/><path class="ruled" d="M0 9 200 6M0 63 200 60"/><path class="writing" d="M14 38q12-3 25-1M48 39q12-3 25-1M96 22c-16 0-17 27-3 27 15 0 17-27 3-27M128 27c6-9 20-7 18 3-2 9-14 13-20 20 8-4 14 1 23-2M160 26c6-8 19-6 17 3-2 9-13 13-19 20 8-4 13 1 22-1"/></svg></div><p>{{how.1}}</p></li>
+<li><div class="pic" data-value="43"></div><p>{{how.2}}</p></li>
+<li><div class="pic" data-value="43"></div><p>{{how.3}}</p></li>
+<li><div class="pic"><span>22 = 22</span><span>0 &ne; 2</span></div><p>{{how.4}}</p></li>
+<li><div class="pic" data-value="47"><s>41</s></div><p>{{how.5}}</p></li>
+</ol></details>
+<details id="waiting"><summary>{{faq.waiting}}</summary><p>{{faq.waiting_1}}</p></details>
+<details id="missing"><summary>{{faq.missing}}</summary><p>{{faq.missing_1}}</p></details>
+<details id="mistakes"><summary>{{faq.mistakes}}</summary><p>{{how.limits_about}}</p></details>
+<details id="wrong"><summary>{{faq.wrong}}</summary><p>{{faq.wrong_1}}</p></details>
+<details id="differ"><summary>{{faq.differ}}</summary><p>{{faq.differ_about}}</p></details>
+<details id="normalized"><summary>{{faq.normalized}}</summary><p>{{how.normalized}}</p></details>
+<details id="streams"><summary>{{faq.streams}}</summary><p>{{station.why_streams}}</p></details>
+<details id="keep"><summary>{{faq.keep}}</summary><p>{{help.privacy}}</p></details>
+<details id="data"><summary>{{faq.data}}</summary><ul class="plain-list" id="csv"></ul>
+<ul class="plain-list">
+<li><a class="tap" href="/snapshots/latest">{{how.totals}}</a></li>
+<li><a class="tap" href="/audit">{{how.changes}}</a></li>
+</ul></details>
+</div>
+<script type="module" src="/web/js/faq.js"></script>

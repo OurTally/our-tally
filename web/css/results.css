@@ -1,0 +1,153 @@
+/* Results, at every level */
+.page-home main { max-width: none; padding: 0; }
+#area > .message, #area > .message + p, #area > .wait, #area > button { margin: 1rem; }
+@media (min-width: 760px) { #area:has(> .message) { width: 100%; max-width: 76rem; margin-inline: auto; padding-inline: 1rem; } }
+/* Until the results are there, nothing below them shows: it would jump away under a thumb. */
+@media (scripting: enabled) { body:has(#area > .wait) :is(.help-us, .foot) { visibility: hidden; } }
+.trail { border-block: 1px solid var(--rule); }
+.trail ol { list-style: none; display: flex; overflow-x: auto; white-space: nowrap; scrollbar-width: none; margin-block: 0; }
+.trail li { display: flex; align-items: center; min-height: 3.25rem; margin: 0; }
+.trail li + li::before { content: "\203A"; padding-inline: .5rem; color: var(--soft); }
+.trail a { display: flex; align-items: center; min-height: 3.25rem; color: var(--ink); }
+.which { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-start; gap: 0 .75rem; position: relative; }
+.which > p { margin: 0; padding-block: .8rem; font-weight: 700; }
+.which > p:first-child { color: var(--green); }
+.which summary { white-space: nowrap; }
+.seat summary { color: var(--ink); }
+.seat ul { position: absolute; right: 0; top: 100%; z-index: 4; list-style: none; margin: 0; padding: .25rem 1.1rem; background: var(--paper); border: 2px solid var(--ink); }
+.seat li { margin: 0; }
+.seat li a { display: flex; align-items: center; min-height: 3.25rem; color: var(--ink); }
+.others { display: flex; flex-wrap: wrap; align-items: center; gap: 0 .75rem; margin: .25rem 0 -.75rem; color: var(--soft); }
+#choose .others { margin-bottom: .5rem; }
+.others a { display: flex; align-items: center; min-height: 3.25rem; }
+.lead { padding-bottom: 1.5rem; }
+.lead h1, .headline { font-size: min(1.75rem, 12vw); line-height: 1.14; margin: 0 0 .9rem; }
+.headline { font-family: var(--head); font-weight: 700; max-width: none; text-wrap: balance; }
+.gap { background: linear-gradient(var(--sheet), var(--sheet)) 0 96% / 100% .28em no-repeat; }
+.two { --tall: min(44px, 13.75vw); list-style: none; display: grid; gap: .9rem; padding: 0; margin: 0; max-width: none; }
+.two li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: .25rem .75rem; align-items: end; margin: 0; }
+.two.long li { grid-template-columns: minmax(0, 1fr); }
+.two .who { font-size: 1.25rem; font-weight: 700; line-height: 1.25; }
+.big { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 5px; }
+.big small { font-size: 1.25rem; font-weight: 700; line-height: 1.1; padding-bottom: 3px; margin-right: 4px; }
+.big svg + small { margin-left: 4px; }
+.point { width: 9px; height: 9px; flex: none; margin-bottom: 5px; border-radius: 50%; background: var(--ink); }
+.two .share-of { font-size: 1.25rem; line-height: 1.3; }
+.two:not(.long) .share-of { grid-column: 2; }
+/* The first, the second and everyone else: black, grey and pale, because no candidate has a colour */
+.line { display: flex; gap: 3px; width: 100%; max-width: none; height: 10px; margin: 1rem 0 0; }
+.line > * { flex: 0 1 0; min-width: 2px; }
+.line > :nth-child(1) { background: var(--ink); fill: var(--ink); }
+.line > :nth-child(2) { background: #83877c; fill: #83877c; }
+.line > :nth-child(3) { background: var(--rule); fill: var(--rule); }
+.off { margin: .9rem 0 0; color: var(--soft); }
+.progress { background: var(--pale); padding-block: 1.5rem; }
+.progress h2 { margin: 0 0 .6rem; }
+.progress p { margin: .5rem 0 0; }
+.progress summary { color: var(--ink); padding-bottom: 0; }
+.page-home .places { padding-bottom: 2.5rem; }
+.back { list-style: none; padding: 0; margin: 0 0 1rem; display: flex; flex-wrap: wrap; gap: .25rem 1.5rem; }
+.places h2, .help-us h2 { margin: 0 0 .75rem; }
+.finder label { font: inherit; margin: 0; }
+.finder form { display: flex; flex-wrap: wrap; gap: .6rem; }
+.finder input { flex: 1 1 9rem; }
+#found:not(:empty) { padding-top: 1rem; }
+.places { padding-block: 2.25rem 0; }
+.help-us { display: grid; gap: .9rem; padding-block: 2.5rem; }
+.help-us h2 { margin-bottom: .3rem; }
+.help-us p { margin: 0; }
+.help-us #share { grid-column: 1 / -1; max-width: 35rem; }
+#share:empty { display: none; }
+.heading { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 0 1.5rem; }
+.heading h2 { margin: 0; }
+.orders { display: flex; gap: 1.25rem; }
+.orders button { padding-inline: 0; border: 0; border-radius: 0; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 4px; }
+.orders button:not([aria-pressed=true]) { font-weight: 400; }
+.orders [aria-pressed=true] { text-decoration: none; }
+.all { padding-top: 2.5rem; }
+.all table { font-size: min(1.125rem, 8vw); } /* so a name and its votes fit beside each other in large text */
+.all table { max-width: none; margin: 0; }
+.all thead th { vertical-align: bottom; font-weight: 400; line-height: 1.25; }
+.all td { white-space: nowrap; }
+.all td + td { white-space: normal; width: 4.4rem; line-height: 1.25; }
+.all tfoot th { font-weight: 700; }
+@media (max-width: 30em) { .all td, .all thead th { padding-left: .5rem; } .all td + td { width: 3.7rem; } .all td b { font-size: 1.1em; } .all tbody th button { padding-right: 1.3rem; } .all [data-candidate]::after { right: .15rem; } }
+.all th, .all td { text-align: right; padding: .8rem 0 .8rem .75rem; }
+.all th:first-child { text-align: left; padding-left: 0; }
+.all tbody th { overflow-wrap: anywhere; font-weight: 400; line-height: 1.3; }
+.all tbody th span { display: block; }
+.all tfoot tr > * { border-bottom: 0; border-top: 1px solid var(--ink); }
+.all td b { font-size: 1.222em; }
+
+/* A tap on a name opens where the votes are: spread.css */
+.all tbody th button { display: block; width: 100%; min-height: 3.25rem; padding: 0 1.75rem 0 0; border: 0; border-radius: 0; font: inherit; line-height: 1.3; text-align: left; position: relative; }
+.all [data-candidate] .called { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 4px; }
+.all [data-candidate]::after { content: ""; position: absolute; right: .5rem; top: calc(50% - .5rem); width: .55rem; height: .55rem; border: solid currentColor; border-width: 0 2px 2px 0; transform: rotate(45deg); }
+.all [data-candidate][aria-expanded=true]::after { top: calc(50% - .15rem); transform: rotate(225deg); }
+
+/* The map. Its shapes are styled in map/map.css. */
+.near { min-height: 1.6em; margin: .5rem 0 0; font-weight: 700; }
+.scale { display: flex; align-items: center; gap: .6rem; margin: .25rem 0; }
+.scale i { flex: 1; height: 14px; border: 1px solid var(--ink); background: linear-gradient(90deg, var(--pale), var(--green)); }
+.striped { display: inline-block; width: 26px; height: 18px; margin-right: .6rem; border: 1px solid var(--ink); vertical-align: -3px; background: repeating-linear-gradient(135deg, var(--soft) 0 2px, var(--paper) 2px 7px); }
+.credit { font-size: 1rem; color: var(--soft); }
+.credit a { color: inherit; }
+
+/* The place under the pointer is red on the map and in the list: never a green, which would look like "tallied". */
+.areas a.lit { background: color-mix(in srgb, var(--red) 12%, var(--paper)); }
+@supports not (color: color-mix(in srgb, red, red)) { .areas a.lit { background: none; } }
+.areas a.lit b { color: var(--red); text-decoration: underline; }
+
+/* Before there are candidates, choosing a place comes first. */
+#below { display: flex; flex-direction: column; }
+#candidates:empty + .help-us, .ward .help-us { order: 1; }
+@media (max-width: 26em) { .seat ul { left: 0; } } /* as wide as the page, because the office may be at either side */
+@media (max-width: 759px) { .two li:has(.point) { grid-template-columns: minmax(0, 1fr); } }
+@media (min-width: 760px) {
+  .lead h1, .headline { font-size: 2.75rem; }
+  .two { --tall: 52px; grid-template-columns: 1fr 1fr; gap: 3.5rem; }
+  .two li { grid-template-columns: minmax(0, 1fr); align-content: start; }
+  .two:not(.long) .share-of { grid-column: 1; }
+  .two .who { font-size: 1.625rem; }
+  .progress .bar { height: 32px; }
+  .finder form { max-width: 45rem; }
+  .places .rows { columns: 2; column-gap: 3.5rem; }
+  .places .rows > li { break-inside: avoid; }
+  /* Only a long list has columns. A short one has a row for every place, over the whole width. */
+  .places > .rows { columns: auto; }
+  .places > .rows:has(> :nth-child(13)) { columns: 2; }
+  .help-us { grid-template-columns: 1fr auto; align-items: center; }
+  .help-us .main { width: 14rem; }
+}
+@media (min-width: 1000px) {
+  #below .help-us { order: 1; }
+  /* Left: who leads, and the candidates. Right: how much is tallied, the map and the places. A long list has the whole width below. */
+  main:has(#candidates > table) { display: grid; --side: max(2rem, 50% - 36rem); grid-template-columns: var(--side) minmax(0, 1.6fr) 3.5rem minmax(0, 1fr) var(--side); grid-template-rows: auto auto auto auto 1fr; align-items: start; }
+  main:has(#candidates > table) :is(#area, #below, .places) { display: contents; }
+  main:has(#candidates > table) :is(.lead, #candidates, .help-us, .progress > .wrap) { padding-inline: 0; }
+  .trail { grid-area: 1 / 1 / 2 / -1; }
+  .lead { grid-area: 2 / 2 / 4 / 3; }
+  #candidates { grid-area: 4 / 2 / 6 / 3; margin: 0; padding-top: 1.5rem; }
+  #candidates:has(> table) { border-top: 1px solid var(--rule); }
+  main:has(#candidates > table) .progress { grid-area: 2 / 4; margin-top: 1.5rem; padding: 1.5rem; }
+  .places > * { grid-column: 4; }
+  .places > h2 { grid-row: 3; margin-top: 2rem; font-size: 1.75rem; }
+  .places > #map { grid-row: 4; }
+  .places > .areas, .places > p { grid-row: 5; margin-top: 1.25rem; }
+  .places > :is(.long-list, div:has(> .in-ward)) { grid-area: 6 / 2 / 7 / 5; margin-top: 2.25rem; }
+  .ward .places > #map { grid-row: 3 / 6; margin-top: 2rem; }
+  #below .help-us { grid-area: 7 / 2 / 8 / 5; }
+  .places > .long-list .rows, .places > .rows:has(> :nth-child(13)) { columns: 3; }
+  .map { max-height: max(20rem, calc(100vh - 15rem)); }
+  .two { --tall: min(72px, 5.6vw); gap: 1.5rem; }
+  .two.long { --tall: min(52px, 4vw); }
+  .big small { font-size: 1.125rem; }
+}
+/* Written by the server, until the scripts have drawn the same */
+svg.bar { display: block; width: 100%; }
+.bar .done { fill: var(--green); }
+.big b { font-size: calc(var(--tall) * 1.25); line-height: var(--tall); }
+@media (min-width: 1000px) and (scripting: enabled) { main:has(#candidates > table) #map:empty { min-height: min(38rem, calc(100vh - 7rem)); } } /* room for the map */
+/* The map comes when the person is near. Its space is kept: the map and the lines below it. */
+@media (max-width: 999px) and (scripting: enabled) { #map { --words: 9rem; } #map:empty { min-height: calc(min(125vw - 2.5rem, 76vh) + var(--words)); } }
+@media (min-width: 36em) { #map { --words: 7.5rem; } }

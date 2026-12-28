@@ -1,0 +1,110 @@
+/* Helping: one thing at a time */
+.narrow { max-width: 35rem; }
+.page-help main { padding-top: .5rem; }
+.page-help .logo { height: 36px; }
+.page-help .brand { padding-block: 8px; }
+.narrow h1 { font-size: min(2.25rem, 12vw); }
+.row-label { font-weight: 700; line-height: 1.25; }
+.from { margin: 0; color: var(--soft); line-height: 1.25; }
+.close-up { display: block; width: calc(100% + 2rem); max-width: none !important; margin-inline: -1rem !important; padding: 0; border: 0; border-block: 1px solid var(--ink); border-radius: 0; background: #f6f5f1; cursor: zoom-in; scroll-margin-top: -1rem; }
+.close-up img { display: block; width: 100%; height: auto; }
+.box img { height: auto; max-height: 170px; object-fit: contain; }
+.close-up.slide { width: calc(100% + 2rem); overflow-x: auto; cursor: auto; }
+.slide img { width: auto; max-width: none; }
+/* The height is fixed before the photo arrives. Otherwise Send moves under the finger, and the tap is lost. */
+.page-help .box img, .page-help .slide img { height: var(--photo, 144px); }
+/* Stays in view while the numbers below it are typed */
+.close-up.tall { position: sticky; top: 0; z-index: 1; height: 34vh; overflow: auto; }
+.page-help .stack > .close-up ~ .plain, .page-help .stack > .close-up ~ .soft { order: 2; }
+.page-help .stack > .close-up ~ details { order: 3; }
+#answer-problem:empty { margin-top: -.9rem; }
+.narrow label[for=answer] { font-weight: 400; font-size: 1.25rem; }
+.narrow input.answer { height: 76px; padding-block: 0; font: 700 2.75rem/1 var(--plain); letter-spacing: .05em; border-width: 3px; }
+.narrow input.longer { font-size: 1.5rem; letter-spacing: .02em; }
+.send { display: flex; flex-wrap: wrap; gap: .75rem; }
+.send .main { flex: 1; }
+/* The number just answered, until the next one is here */
+[data-still=""] .close-up, [data-still=""] .row-label, [data-still=""] .send { opacity: .35; transition: opacity .2s .1s; }
+/* The thanks: over the points, or at the foot of the screen. A tap goes through it. */
+.sign { position: absolute; left: 0; top: -.4rem; z-index: 2; width: max-content; max-width: 90vw; padding: .2rem .75rem; background: var(--paper); color: var(--ink); border: 2px solid var(--green); border-radius: 9px 7px 10px 6px; font-weight: 700; line-height: 1.4; pointer-events: none; }
+.sign b { color: var(--green); }
+.sign.low { position: fixed; left: 50%; top: auto; bottom: .25rem; z-index: 10; max-width: 96%; transform: translateX(-50%); }
+/* One row, away from Submit */
+.page-help .stack > .share { order: 1; margin-top: .75rem; }
+.page-help .share:not(.four) div { flex-wrap: nowrap; }
+.page-help .share:not(.four) .button, .page-help .share:not(.four) button { flex: 1 1 auto; flex-direction: column; gap: .15rem; min-width: 0; padding: .4rem .2rem; }
+.page-help .share:not(.four) svg { margin: 0; }
+.disc circle { stroke: var(--ink); stroke-width: 3; }
+.disc { width: 32px; height: 32px; }
+.disc text { font: 700 13px var(--plain); fill: #111; }
+.standing { position: relative; margin: 0 0 .5rem; font-weight: 700; color: var(--green); }
+.levels .bar { height: 24px; margin-block: .5rem; }
+.levels ul { list-style: none; padding: 0; border-top: 1px solid var(--rule); }
+.levels li { display: grid; grid-template-columns: 32px 1fr auto; gap: .75rem; align-items: center; min-height: 3.25rem; margin: 0; border-bottom: 1px solid var(--rule); text-align: left; }
+.slips { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 9; }
+@media (prefers-reduced-motion: no-preference) {
+  .close-up:has(.new) { overflow-x: hidden; }
+  .new { animation: arrive .3s ease-out; }
+  @keyframes arrive { from { transform: translateX(60%); opacity: 0; } }
+}
+.quiet { padding-top: 1.75rem; }
+.quiet summary, .quiet .plain { font-weight: 400; color: var(--soft); }
+.bot-check { min-height: 4.5rem; }
+.entry { display: grid; grid-template-columns: minmax(0, 1fr) 6.5rem; gap: .4rem .75rem; align-items: center; padding: .75rem 0; border-bottom: 1px solid var(--rule); }
+.entry.long > *, .entry select { grid-column: 1 / -1; }
+.entry label { margin: 0; }
+.entry .choice { grid-column: 2; }
+/* With large text the box goes below the name */
+.page-help .entry { display: flex; flex-wrap: wrap; }
+.page-help .entry label { flex: 1 1 9em; min-width: 0; }
+.page-help .entry input { flex: none; width: 6.5rem; }
+.page-help .entry .message { width: 100%; margin: 0; }
+
+@media (min-width: 760px) {
+  .narrow h1 { font-size: 2.875rem; }
+  .close-up, .close-up.slide { width: 100%; margin-inline: 0 !important; }
+}
+
+/* A wide screen: the photo on the left, what to do on the right */
+@media (min-width: 1000px) {
+  .narrow:has(.close-up, .sides) { max-width: none; }
+  .page-help .stack:has(> .close-up) { grid-template-columns: minmax(0, 1.4fr) minmax(20rem, 1fr); column-gap: 3rem; --photo: 240px; }
+  .page-help .stack:has(> .close-up) > * { grid-column: 1 / -1; }
+  .page-help .stack:has(> .close-up) > :is(.close-up, .close-up ~ .plain, .close-up ~ .soft) { grid-column: 1; }
+  .page-help .stack:has(> .close-up) > .close-up ~ :is(form, .share, details) { grid-column: 2; }
+  .page-help .stack:has(> .share) > .close-up { grid-row: span 2; }
+  .page-help .box img { max-height: none; }
+  .close-up.tall { top: 1rem; height: calc(100vh - 2rem); }
+}
+
+/* A small phone: Send is on the first screen */
+@media (max-width: 759px) and (max-height: 42rem) {
+  .page-help h1 { font-size: 1.75rem; }
+  .page-help .friend ~ h1 { font-size: 1.3rem; }
+  .page-help input.answer { height: 64px; }
+}
+/* The same for someone who came by a friend's link: one more text above the photo */
+@media (max-width: 759px) and (max-height: 36rem) {
+  .page-help .stack:has(.friend) { --photo: 110px; gap: .6rem; }
+}
+/* The keyboard is open: the number, its box and Send fit in what is left. Never by :focus: a tap on Send takes the focus
+   away, Send would move, and the tap would be lost. */
+@media (max-height: 30rem) and (pointer: coarse) {
+  .page-help .stack:has(#answer) { --photo: 110px; gap: .5rem; }
+  .page-help #answer { height: 60px; }
+  .narrow label[for=answer] { position: absolute; clip-path: inset(50%); }
+  #answer-problem .message { padding-block: .25rem; }
+}
+
+/* The leaderboard */
+.leaders li { margin: 0; border-bottom: 1px solid var(--rule); }
+.leaders-head { margin: 0 0 .4rem; text-align: right; }
+.leader { display: flex; flex-wrap: wrap; gap: 0 .6rem; align-items: center; min-height: 3.5rem; padding-block: .4rem; color: var(--ink); font-weight: 400; text-decoration: none; list-style: none; }
+.leader::-webkit-details-marker { display: none; }
+.leader > :first-child { min-width: 2.1rem; }
+.leader .disc { margin-right: 2px; }
+.leader .who { flex: 1 1 6rem; overflow-wrap: anywhere; }
+summary .who::after { content: ""; display: inline-block; width: .5rem; height: .5rem; margin-left: .6rem; border: solid var(--soft); border-width: 0 2px 2px 0; transform: translateY(-.2em) rotate(45deg); }
+details[open] > summary .who::after { transform: translateY(.1em) rotate(225deg); }
+.mine { background: var(--pale); box-shadow: -.6rem 0 0 var(--pale), .6rem 0 0 var(--pale); }
+.mine .who { font-weight: 700; }

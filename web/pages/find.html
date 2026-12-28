@@ -1,0 +1,16 @@
+<link rel="modulepreload" href="/web/js/find.js">
+<link rel="modulepreload" href="/web/js/text.js">
+<link rel="modulepreload" href="/web/js/old.js">
+<link rel="modulepreload" href="/web/text/en/public.js">
+<link rel="modulepreload" href="/web/js/back.js">
+<link rel="modulepreload" href="/web/js/places.js">
+<link rel="modulepreload" href="/web/js/which.js">
+<link rel="stylesheet" href="/web/css/results.css">
+<section class="finder">
+<h1><label for="q">{{find.title}}</label></h1>
+<form id="search" role="search"><input id="q" value="<!--q-->" name="q" type="search" placeholder="{{find.hint}}" autocomplete="off" enterkeyhint="search"><button>{{find.button}}</button></form>
+<p class="hide-text" id="count" role="status"></p>
+<div id="found"><!--found--></div>
+</section>
+<section class="places" id="choose"><!--choose--></section>
+<script type="module" src="/web/js/find.js"></script>

@@ -1,0 +1,21 @@
+/* Staff */
+.block { border-bottom: 1px solid var(--rule); padding-block: 1rem; }
+pre { font: 1.125rem/1.45 var(--mono); white-space: pre-wrap; overflow-wrap: anywhere; background: var(--pale); padding: .75rem; margin: 0 0 1rem; max-height: 18rem; overflow: auto; }
+.switch { display: flex; justify-content: space-between; align-items: center; gap: 1rem; padding: .7rem 0; }
+.switch p { margin: 0; min-width: 0; overflow-wrap: anywhere; }
+.switch button { flex: none; }
+.rows .block p { margin-bottom: .3rem; }
+.rows .block ul { margin-bottom: .5rem; }
+.entry .message { grid-column: 1 / -1; margin: 0; }
+/* The photo's place is kept while it loads, so nothing below it jumps. */
+.work .box img { aspect-ratio: auto 5 / 2; }
+.work .sheet-photo img { aspect-ratio: auto 5 / 7; }
+.pages { display: flex; flex-wrap: wrap; gap: 0 1.5rem; margin-bottom: 1rem; }
+.pages a { padding-block: .8rem; font-weight: 700; }
+.pages [aria-current] { color: var(--ink); text-decoration-color: var(--green); text-decoration-thickness: 5px; }
+
+@media (min-width: 760px) {
+  .visit { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 2rem; align-items: center; }
+  .visit > * { grid-column: 1; }
+  .visit > button { grid-column: 2; grid-row: 1 / span 4; }
+}

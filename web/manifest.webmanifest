@@ -1,0 +1,2 @@
+{"name": "OurTally", "short_name": "OurTally", "start_url": "/help", "scope": "/", "display": "standalone",
+ "icons": [{"src": "/web/icon.svg", "sizes": "any", "type": "image/svg+xml"}]}

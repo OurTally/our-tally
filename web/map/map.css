@@ -1,0 +1,20 @@
+/* The map. Colours come from the site's own style.css. --s is the share tallied, set by map.js. */
+.map{display:block;width:100%;height:auto;aspect-ratio:328/410;max-height:76vh;overflow:hidden;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+.map path{vector-effect:non-scaling-stroke;stroke-linejoin:round}
+.map a{outline:0;cursor:pointer}
+.map .fill{fill:color-mix(in srgb,var(--green) var(--s),var(--pale))}
+@supports not (color:color-mix(in srgb,red,red)){.map .fill{fill:var(--green);fill-opacity:var(--s)}.map .lit .fill,.map a:active .fill{fill-opacity:1}}
+.map .line,.map .edge{stroke:var(--ink);stroke-width:1.1px}
+.map .edge{fill:none}
+.map .back path{fill:var(--far);stroke:var(--paper);stroke-width:1.5px}
+.map .back .none{fill:none;stroke:none}
+.map .park{fill:var(--paper);stroke:var(--rule);stroke-width:1.1px}
+.map .unsure{fill:url(#unsure);stroke:var(--ink);stroke-width:1.1px}
+.map .u0{fill:var(--paper)}.map .u1{fill:var(--soft)}
+.map .lit .line,.map a:focus-visible .line,.map .lit .edge,.map a:focus-visible .edge,.map .on .line{stroke-width:4px}
+/* Red is only for the place under the pointer, the keyboard or the finger. */
+.map .lit .fill,.map a:focus-visible .fill,.map a:active .fill{fill:var(--red)}
+.map.one a:not(.on):not(.lit):not(:focus-visible){opacity:.3}
+.names text{font-family:var(--plain);font-weight:700;fill:var(--ink);stroke:var(--paper);stroke-width:.24em;paint-order:stroke;stroke-linejoin:round;text-anchor:middle;pointer-events:none}
+.names .to{fill:none;stroke:var(--ink);stroke-width:1.5px;pointer-events:none}.names circle{fill:var(--ink);pointer-events:none}
+@media(forced-colors:active){.map .fill{fill:Canvas}.map .lit .fill,.map a:focus-visible .fill{fill:Highlight}.map .line,.map .edge{stroke:CanvasText}}

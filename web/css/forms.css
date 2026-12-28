@@ -1,0 +1,44 @@
+/* One form */
+.under-title { margin-bottom: .3rem; }
+.flags { list-style: none; padding: 0; margin: 0; max-width: none; }
+.flags li { margin: 0 0 .3rem; font-weight: 700; color: var(--red); }
+.sheet-photo { display: block; width: 100%; padding: 0; border: 0; border-radius: 0; background: var(--rule); min-height: 8rem; cursor: zoom-in; }
+.sheet-photo img { display: block; width: 100%; height: auto; aspect-ratio: auto 210 / 297; }
+.caption { padding-top: .6rem; }
+.caption a, .rows p a, .after-form p a, .compare p a { display: inline-block; padding-block: .8rem; }
+.numbers { list-style: none; padding: 0; margin: 0; max-width: none; }
+/* With large text the number goes under the name, so neither is squeezed. */
+.numbers li { display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: 0 8px; min-height: 60px; padding-block: 6px; margin: 0; border-bottom: 1px solid var(--rule); }
+.numbers .order { position: relative; flex: none; display: grid; place-items: center; width: 36px; height: 36px; margin-left: -8px; color: var(--soft); }
+.numbers .ring { position: absolute; inset: -4px; width: 44px; height: 44px; }
+.numbers .who { flex: 1 1 min(7em, 100% - 44px); min-width: 0; line-height: 1.25; }
+.numbers .who b, .numbers .who .soft { display: block; }
+.numbers .who b { color: var(--red); }
+.numbers .words { flex: 0 0 8.25rem; max-width: 100%; text-align: right; line-height: 1.2; }
+.numbers .place { width: 54px; height: 24px; border: 2px dashed var(--soft); border-radius: 4px; }
+.totals { margin-top: 2.5rem; padding-bottom: .5rem; }
+.said { padding-top: 2.25rem; }
+.remarks { white-space: pre-line; overflow-wrap: anywhere; }
+.totals li:last-child { border-bottom: 0; }
+.numbers .note { display: block; min-height: 0; padding-block: .6rem; font-weight: 700; color: var(--red); }
+.now .order { color: var(--ink); font-weight: 700; }
+.after-form { padding-top: 2.25rem; }
+.after-form details:first-of-type { margin-top: .5rem; }
+.story { list-style: none; padding: 0; max-width: 46rem; }
+.story li { border-left: 2px solid var(--rule); padding: 0 0 1rem 1rem; margin: 0; }
+.story time { display: block; color: var(--soft); }
+.story p { margin: 0; }
+.marks { max-width: 46rem; }
+.marks li { border-bottom: 1px solid var(--rule); padding: .65rem 0; margin: 0; }
+.marks p { margin: 0; }
+.result { font-weight: 700; }
+
+/* Row by row */
+.compare > li { overflow-x: auto; padding: .9rem 0; margin: 0; border-bottom: 1px solid var(--rule); }
+.compare h3 { margin: 0 0 .2rem; }
+
+.wide-only { display: none; }
+@media (min-width: 1000px) { .wide-only { display: block; } }
+@media (min-width: 760px) {
+  .then > div:first-child > h2 { margin-top: 1.5rem; }
+}
