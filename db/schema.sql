@@ -219,20 +219,23 @@ CREATE TRIGGER task_never_easier BEFORE UPDATE OF answers_needed ON tasks FOR EA
 CREATE UNIQUE INDEX one_live_task_per_field ON tasks (version_id, field) WHERE state IN ('open', 'reviewer') AND reason <> 'known';
 CREATE INDEX ON tasks (priority, shuffle) WHERE state = 'open';
 
-CREATE TYPE claim_state AS ENUM ('active', 'answered', 'expired', 'skipped', 'not_needed');
+CREATE TYPE claim_state AS ENUM ('active', 'answered', 'expired', 'skipped', 'flagged', 'not_needed');
 CREATE TABLE claims (
   id text PRIMARY KEY DEFAULT new_id('clm'), task_id text NOT NULL REFERENCES tasks, helper_id text NOT NULL REFERENCES helpers,
   state claim_state NOT NULL DEFAULT 'active', expires_at timestamptz NOT NULL,
   answer jsonb CHECK (good_values(answer)), network_sha text,
+  problem text CHECK (problem IN ('wrong_row', 'bad_close_up', 'wrong_station', 'wrong_form', 'bad_photo')),
   counts boolean NOT NULL DEFAULT false,                  -- answer: {field: {as_written, value, mark}}; counts: was the helper trusted when they answered
   image_token text NOT NULL UNIQUE DEFAULT new_id('img'), created_at timestamptz NOT NULL DEFAULT now(), answered_at timestamptz,
-  UNIQUE (task_id, helper_id));
+  UNIQUE (task_id, helper_id), CHECK ((state = 'flagged') = (problem IS NOT NULL)));
 CREATE UNIQUE INDEX one_active_claim_per_helper ON claims (helper_id) WHERE state = 'active';
 
 CREATE TABLE reports (
-  id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY, version_id text NOT NULL REFERENCES form_versions, field text NOT NULL,
+  id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY, version_id text NOT NULL REFERENCES form_versions,
+  problem text NOT NULL CHECK (problem IN ('wrong_number', 'wrong_station', 'wrong_form', 'bad_photo', 'other')),
+  field text NOT NULL,                                    -- 'station' or 'whole_form' when it is not one number
   note text NOT NULL DEFAULT '' CHECK (length(note) <= 500), reporter_sha text NOT NULL, task_id text REFERENCES tasks,
-  at timestamptz NOT NULL DEFAULT now(), UNIQUE (version_id, field, reporter_sha));
+  at timestamptz NOT NULL DEFAULT now(), UNIQUE (version_id, problem, field, reporter_sha));
 
 -- Staff, the scraper account, settings -------------------------------------------------------------------------
 CREATE TABLE staff (id text PRIMARY KEY DEFAULT new_id('stf'), handle text NOT NULL UNIQUE,
@@ -249,7 +252,7 @@ CREATE TABLE service_tokens (token_sha text PRIMARY KEY, client_id text NOT NULL
 CREATE TABLE settings (key text PRIMARY KEY, value jsonb NOT NULL, changed_at timestamptz NOT NULL DEFAULT now());
 INSERT INTO settings (key, value) VALUES
   ('answers_needed', '{"normal": 3, "close_or_disputed": 5}'), ('max_answers', '9'),
-  ('model_calls_on', 'true'), ('uploads_on', 'true'), ('invitations_on', 'false'), ('new_helper_known_items', '5'),
+  ('model_calls_on', 'true'), ('uploads_on', 'true'), ('invitations_on', 'false'), ('new_helper_known_items', '5'), ('flags_needed', '2'),
   ('reviewers_needed', '{"normal": 1, "close_or_disputed": 2}');
 CREATE TABLE idempotency (key_sha text PRIMARY KEY, request_sha text NOT NULL, status int NOT NULL, body jsonb,
   at timestamptz NOT NULL DEFAULT now());

@@ -29,6 +29,7 @@ and ward form `…/live/12/3/B/004/F36B-004-019-0094-000-00.PDF`.
 - `is_current(c, version_id) -> bool`
 `Value` is a frozen dataclass: `as_written: str`, `value: int | None`, `mark: "written"|"blank"|"dash_only"|"unreadable"`.
 - `make_current(c, form_id, version_id) -> None` the only way to point a form at a version: cancels the old version's open tasks and claims, removes comparisons that used it, writes the audit row
+- `reject_version(c, version_id, reason, decided_by) -> None` a reviewer found the file unusable: the form then has no current version, its station shows as missing, everything is kept and audited
 - `reprocess(c, version_id, reason) -> int` raise `generation`, cancel its open tasks and claims, enqueue `preprocess`
 Lock order everywhere: `forms` row, then `form_versions` row, then `tasks` row, then `field_results`. Check `current_version_id` again while holding the form lock.
 All lock the form and version rows first (`FOR UPDATE`), and do nothing if the form was replaced. `generation` must match.
@@ -39,6 +40,13 @@ Two different models agree on every vote field, value and mark. Candidates sum t
 
 ## JSON numbers
 `claims.answer`, `derived_rows.cells` and task results use `{field: {"as_written", "value", "mark"}}`. The database refuses a value on anything not `written`.
+
+## Marking something as wrong
+Marking never removes or hides votes. It opens a check; only a decision changes the tally.
+- **Anyone, from a form page:** `POST /reports {version_id, problem, field?, note?}`. `wrong_number` opens a `number` task for that field; `wrong_station` a `station` task (field `station`); `wrong_form`, `bad_photo` and `other` a `whole_form` task (field `whole_form`). All use reason `report`, so the numbers stay counted and show as under review.
+- **A helper, during a task:** `POST /claims/{id}/flag {problem}` (`wrong_row`, `bad_close_up`, `wrong_station`, `wrong_form`, `bad_photo`) instead of guessing. The claim becomes `flagged` and is not an answer. When `flags_needed` different trusted helpers flag one task: `wrong_row` or `bad_close_up` on a `number` task cancels it and opens a `whole_form` task; anything else sends the task to a reviewer. Flags are limited like skips. The reply is always `{"received": true}`.
+- **A reviewer** may decide `not_usable` with a public written reason: wrong form or unreadable photo. That is the only way marking takes a form out of the count: `app.settle.reject_version`.
+- **Every mark is reviewed, and the outcome is public.** `GET /forms/{id}` lists `marks`: `{problem, field, count, outcome, reason, decided_at}`, one per task, never notes or who sent it. `outcome` comes from the task: `checking` (open), `with_reviewer`, `corrected` (the number changed), `confirmed` (checked and unchanged) or `not_usable`. A whole-form or station mark that people cannot settle always reaches a reviewer. New marks on a point already decided are recorded and reopen it only for a reviewer, once, when at least X different people send them.
 
 ## Queues
 `preprocess` -> `first_pass` -> `second_pass`, each `task(version_id, generation)`. Then people, through `tasks`.
