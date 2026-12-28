@@ -198,3 +198,16 @@ def test_a_restored_ward_form_is_compared_again(ward: Ward) -> None:
         assert settle.restore_version(c, ward.b, "r")
     assert ward.compared() == {code: ("matches", []) for code in ward.codes}
     assert set(tasks(ward.b, "reviewer")) == {"whole_form"}
+
+
+@pytest.mark.parametrize("still", [False, True])
+def test_a_form_read_again_is_asked_about_only_what_still_differs(ward: Ward, still: bool) -> None:
+    ward.read(ward.rows(row(200, 70, 30, 100, 3)))
+    a = ward.versions[0]
+    assert set(tasks(a)) == {"candidate_1", "candidate_2"}
+    with tx() as c:
+        generation = settle.reprocess(c, a, "test")
+        new = votes() if still else votes(candidate_1=n(70), candidate_2=n(30))
+        assert settle_ai(c, a, generation, new)
+    assert set(tasks(a)) == ({"candidate_1", "candidate_2"} if still else set())
+    assert version(a)["votes_status"] == ("under_review" if still else "ai_agreed")

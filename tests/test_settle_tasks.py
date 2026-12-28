@@ -33,6 +33,12 @@ from app.settling.asking import add_task
 __all__ = ["again", "agreed", "place", "v"]
 
 
+@pytest.fixture(autouse=True)
+def three_answers() -> None:
+    with tx() as c:
+        c.execute("""UPDATE settings SET value = '{"normal": 3, "close_or_disputed": 5}' WHERE key = 'answers_needed'""")
+
+
 def test_reports_alone_never_change_the_tally(place: Place, agreed: str) -> None:
     before = [result(agreed, f) for f in GOOD]
     for kind, field in (("number", "candidate_1"), ("station", "station"), ("whole_form", "whole_form")):

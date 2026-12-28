@@ -160,12 +160,13 @@ def reprocess(c: Conn, version_id: str, reason: str) -> int:
 
 def _unanswered(c: Conn, v: Row) -> list[Row]:
     """The checks that must survive a new reading: marks, doubts about a form that was counted, and doubts about
-    numbers people decided. AI's own doubts are dropped, because it reads again. A mark whose task was cancelled when
+    numbers people decided. AI's own doubts are dropped, because it reads again, and so are differences from a derived form:
+    the new reading is compared with it afresh. A mark whose task was cancelled when
     the file was replaced still waits for its answer, unless a reviewer rejected the file."""
     decided = [f for f, r in saved_rows(c, "field_results", v["id"]).items() if r["settled_by"] != "ai"]
     return c.execute(
         f"""SELECT t.*, t.state = 'reviewer' AS with_reviewer FROM tasks t WHERE version_id = %(v)s AND (({LIVE}
-              AND ((reason <> 'doubt' AND (reason <> 'audit' OR disputed)) OR field = ANY(%(decided)s) OR (kind IN ('station', 'whole_form') AND %(counted)s)
+              AND ((reason NOT IN ('doubt', 'derived_mismatch') AND (reason <> 'audit' OR disputed)) OR field = ANY(%(decided)s) OR (kind IN ('station', 'whole_form') AND %(counted)s)
                    OR EXISTS (SELECT 1 FROM reports r WHERE r.task_id = t.id)))
             OR (state = 'cancelled' AND NOT %(rejected)s AND EXISTS (SELECT 1 FROM reports r WHERE r.task_id = t.id)))
             ORDER BY t.created_at, t.id""",
