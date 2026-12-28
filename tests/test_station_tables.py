@@ -33,7 +33,7 @@ def test_the_totals_row_is_known_by_its_word_or_its_missing_code(monkeypatch: py
 
 
 @pytest.mark.parametrize(("totals", "read", "whole"), [([False, True, True], 2, True), ([True, False], 1, True),
-                                                       ([False, False], 2, False), ([False, None], 2, False)])
+                                                       ([False, False], 2, False), ([False, None], 1, True)])
 def test_pages_are_read_up_to_the_totals_and_a_missing_end_fails_the_gate(
         monkeypatch: pytest.MonkeyPatch, totals: list[bool | None], read: int, whole: bool) -> None:
     pages = [preprocess.Page(PAGE, [], why="no table" if t is None else "", stations=None if t is None else Table((0, 0, 9, 9), [0, 1, 2], t))

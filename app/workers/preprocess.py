@@ -60,7 +60,7 @@ def preprocess(version_id: str, generation: int) -> None:
                 return
             form = matched
         found = find_all(form, data, image, pages)
-        prep = save(form, found[0], found[1:]) | {"pages": pages, "pages_read": len(found)}
+        prep = save(form, found[0], found[1:]) | {"pages": pages, "pages_read": len(found), "end_unseen": bool((end := found[-1].stations) and not end.total)}
     except BadImage as e:
         log.warning("%s has no usable picture: %s", version_id, e)
         with tx() as c:
@@ -103,7 +103,9 @@ def find_all(form: Form, data: bytes, image: Image, pages: int) -> list[Page]:
     if not form.form_type.endswith("A"):
         while (table := found[-1].stations) and not table.total and len(found) < min(pages, MOST_PAGES):
             found.append(find(form, images.open_page(data, form.media_type, len(found))[0]))
-        if table and not table.total:
+        if table is None and len(found) > 1:
+            found.pop()  # likely the page after the table, whose totals OCR missed. `end_unseen`: see settle_table
+        elif table and not table.total:
             found[-1].why = "the station table does not end with its totals"
     return found
 

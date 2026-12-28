@@ -43,13 +43,13 @@ def _same_number(a: Value, b: Value) -> bool:
 def accept(c: Conn, new: Row, old: Row | None, is_vote: bool) -> None:
     """Write one decided value to field_results, with its correction and audit row."""
     c.execute(
-        """INSERT INTO field_results (version_id, field, as_written, value, mark, settled_by, task_id, answers_needed, reading_ids)
+        """INSERT INTO field_results (version_id, field, as_written, value, mark, settled_by, task_id, answers_needed, reading_ids, from_version)
            VALUES (%(version_id)s, %(field)s, %(as_written)s, %(value)s, %(mark)s, %(settled_by)s, %(task_id)s,
-             %(answers_needed)s, %(reading_ids)s)
+             %(answers_needed)s, %(reading_ids)s, %(from_version)s)
            ON CONFLICT (version_id, field) DO UPDATE SET as_written = excluded.as_written, value = excluded.value,
-             mark = excluded.mark, settled_by = excluded.settled_by, task_id = excluded.task_id, reading_ids = excluded.reading_ids,
+             mark = excluded.mark, settled_by = excluded.settled_by, task_id = excluded.task_id, reading_ids = excluded.reading_ids, from_version = excluded.from_version,
              answers_needed = excluded.answers_needed, under_review = false, settled_at = now()""",
-        {"reading_ids": None} | new,
+        {"reading_ids": None, "from_version": None} | new,
     )
     value = Value(new["as_written"], new["value"], new["mark"])
     detail = {"version_id": new["version_id"], "field": new["field"], "new": public(value), "reason": new["reason"]}

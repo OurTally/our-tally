@@ -21,15 +21,16 @@ CREATE TABLE costs (
 -- The accepted answer for each field of each version. This is what the public tally adds up.
 CREATE FUNCTION has_number(field text, value int, mark mark) RETURNS boolean LANGUAGE sql IMMUTABLE AS $$
   SELECT mark <> 'written' OR value IS NOT NULL OR field IN ('station', 'serial_number') OR starts_with(field, 'detail_') $$;
-CREATE TYPE settled_by AS ENUM ('ai', 'people', 'reviewer');
+CREATE TYPE settled_by AS ENUM ('ai', 'people', 'reviewer', 'iebc');  -- iebc: from its B form, app/settling/filling.py
 CREATE TABLE field_results (
   version_id text NOT NULL REFERENCES form_versions, field text NOT NULL, as_written text NOT NULL DEFAULT '',
   value int CHECK (value >= 0), mark mark NOT NULL, settled_by settled_by NOT NULL, answers_needed int, -- X used
   under_review boolean NOT NULL DEFAULT false, settled_at timestamptz NOT NULL DEFAULT now(),
-  reading_ids bigint[], task_id text,                    -- the evidence: two agreeing readings, or the task that was decided
+  reading_ids bigint[], task_id text,                    -- the evidence: two agreeing readings, or the task that was decided,
+  from_version text REFERENCES form_versions,            -- or IEBC's B form that has the number
   PRIMARY KEY (version_id, field), CHECK (mark = 'written' OR value IS NULL), CHECK (has_number(field, value, mark)),
   CHECK (settled_by <> 'people' OR coalesce(answers_needed, 0) >= 1),
-  CHECK (CASE settled_by WHEN 'ai' THEN coalesce(cardinality(reading_ids), 0) = 2 ELSE task_id IS NOT NULL END));
+  CHECK (CASE settled_by WHEN 'ai' THEN coalesce(cardinality(reading_ids), 0) = 2 WHEN 'iebc' THEN from_version IS NOT NULL ELSE task_id IS NOT NULL END));
 
 -- Decisions about a counted form that are not counted yet, because the numbers they lead to are still being checked.
 -- They replace the counted numbers together, in one step, or not at all.
@@ -52,7 +53,7 @@ CREATE TABLE derived_rows (
   row_code text NOT NULL, station_id bigint REFERENCES stations, area_id bigint REFERENCES areas,
   cells jsonb NOT NULL CHECK (good_values(cells)),                           -- {field: {as_written, value, mark}}
   UNIQUE (version_id, row_code));
-CREATE TYPE row_result AS ENUM ('matches', 'differs', 'station_form_missing', 'station_not_listed', 'not_settled_yet');
+CREATE TYPE row_result AS ENUM ('matches', 'differs', 'station_form_missing', 'station_not_listed', 'not_settled_yet', 'filled_in');
 CREATE TABLE comparisons (
   version_id text NOT NULL REFERENCES form_versions, row_code text NOT NULL,
   a_version_id text REFERENCES form_versions, result row_result NOT NULL, differing text[] NOT NULL DEFAULT '{}',

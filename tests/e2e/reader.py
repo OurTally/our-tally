@@ -125,6 +125,9 @@ class Reader(Caller):
             rows = {r["row_code"]: r for r in self.page(f"/forms/{b['id']}/comparison", m)["rows"]}
             assert set(rows) == {s["code"] for s in m.t["stations"]}
             for code, r in rows.items():
+                if code not in printed:
+                    assert (r["result"], r["differing"]) == ("differs", ["row_missing"]), f"row {code}"
+                    continue
                 version, cells = ours.get(code), printed[code]
                 if version is None:
                     expected: tuple[str, set[str]] = ("station_form_missing", set())
@@ -134,7 +137,8 @@ class Reader(Caller):
                     a = m.results[version]
                     wrong = {x for x, p in cells.items() if (x in a or x != "registered") and (p["value"], p["mark"]) != (a[x]["value"], a[x]["mark"])
                              and not (p["mark"] == "dash_only" and a[x]["value"] == 0)}
-                    expected = ("differs" if wrong else "matches", wrong)
+                    same = "filled_in" if any(x["settled_by"] == "iebc" for x in a.values()) else "matches"
+                    expected = ("differs" if wrong else same, wrong)
                 assert (r["result"], set(r["differing"])) == expected, f"row {code}"
                 for x in cells if version else ():
                     self.shown(m, version, x, r["ours"][x], f"row {code}")

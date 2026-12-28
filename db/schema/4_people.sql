@@ -63,6 +63,13 @@ BEGIN
       WHERE r.id = ANY(NEW.reading_ids) AND r.version_id = NEW.version_id
         AND r.pass IN ('first_pass', 'second_pass') AND NOT r.raw ? 'unusable'
         AND r.raw->>'picture' IN ('prepared', 'original', 'normalized', 'both');  -- 'marked', the look after a report, is no evidence
+  ELSIF NEW.settled_by = 'iebc' THEN
+    -- The row of this polling station on the current B form of the same seat, with nothing on that form that does not add up.
+    SELECT count(*) = 1 AND bool_and(NEW.mark = 'written' AND NEW.value = CASE x.cell->>'mark' WHEN 'dash_only' THEN 0 ELSE (x.cell->>'value')::int END)
+      INTO fits FROM form_versions v JOIN forms f ON f.id = v.form_id JOIN derived_rows d ON d.station_id = f.station_id AND d.version_id = NEW.from_version
+      JOIN form_versions b ON b.id = d.version_id AND NOT b.flags && ARRAY['row_sums_differ', 'column_totals_differ', 'column_totals_missing', 'row_repeated']
+      JOIN forms bf ON bf.current_version_id = b.id AND bf.seat_id = f.seat_id
+      CROSS JOIN LATERAL (SELECT d.cells->(CASE NEW.field WHEN 'total' THEN 'valid' ELSE NEW.field END) AS cell) x WHERE v.id = NEW.version_id;
   ELSE
     SELECT t.reason <> 'known' AND t.result->NEW.field->>'mark' = NEW.mark::text
         AND t.result->NEW.field->>'as_written' = NEW.as_written AND (t.result->NEW.field->>'value')::int IS NOT DISTINCT FROM NEW.value
@@ -75,7 +82,7 @@ BEGIN
   END IF;
   RETURN NEW;
 END $$;
-CREATE TRIGGER evidence_fits BEFORE INSERT OR UPDATE OF version_id, field, as_written, value, mark, settled_by, answers_needed, reading_ids, task_id
+CREATE TRIGGER evidence_fits BEFORE INSERT OR UPDATE OF version_id, field, as_written, value, mark, settled_by, answers_needed, reading_ids, task_id, from_version
   ON field_results FOR EACH ROW EXECUTE FUNCTION evidence_fits();
 
 CREATE TYPE claim_state AS ENUM ('active', 'answered', 'expired', 'skipped', 'flagged', 'not_needed');

@@ -11,6 +11,7 @@ from app.checks import NOT_READ, Value
 from app.db import Conn, Row, tx
 from app.jobs import RETRY, queue
 from app.settling.base import REGISTERED
+from app.settling.filling import fill
 from app.workers import images, prompts
 from app.workers.agreeing import accept, paper_is_wrong, read_form, saved_readings, weigh
 from app.workers.form import Form, load, note, still
@@ -63,6 +64,7 @@ def read_again(form: Form) -> None:
         if still(c, form):  # a note for staff: it never counts as a reading and never settles anything
             note(c, form, evidence={f: {"writing": f not in form.prep["empty_boxes"]} for f in disputed})
     accept(form, values, unsure)
+    fill(form.version_id)  # when IEBC's B form is here already
 
 
 def answered[T](form: Form, model: Model, q: Question[T]) -> bool:

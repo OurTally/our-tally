@@ -87,6 +87,9 @@ def let_go(c: Conn, *version_ids: str) -> None:
     c.execute("UPDATE forms SET current_version_id = NULL WHERE current_version_id = ANY(%s)", (list(version_ids),))
 
 
+READ_AGAIN = ("ai", "iebc")  # what no person decided
+
+
 def _refresh(c: Conn, form: Row) -> None:
     if form["station_id"] is not None:
         derived.refresh_for_station(c, form["station_id"], form["seat_id"])
@@ -144,8 +147,8 @@ def reprocess(c: Conn, version_id: str, reason: str) -> int:
     unanswered = _unanswered(c, v)
     _cancel_work(c, v)
     accept_proposals(c, version_id)  # the form is not counted now, so decisions no longer have to wait
-    removed = {f: public(r["read"]) for f, r in saved_rows(c, "field_results", version_id).items() if r["settled_by"] == "ai"}
-    c.execute("DELETE FROM field_results WHERE version_id = %s AND settled_by = 'ai'", (version_id,))
+    removed = {f: public(r["read"]) for f, r in saved_rows(c, "field_results", version_id).items() if r["settled_by"] in READ_AGAIN}
+    c.execute("DELETE FROM field_results WHERE version_id = %s AND settled_by = ANY(%s::settled_by[])", (version_id, list(READ_AGAIN)))
     c.execute("DELETE FROM derived_rows WHERE version_id = %s", (version_id,))
     flags = [f for f in v["flags"] if f not in (*OWN_FLAGS, *derived.BAD_SUMS)]
     c.execute(
@@ -189,7 +192,7 @@ def _unanswered(c: Conn, v: Row) -> list[Row]:
     numbers people decided. AI's own doubts are dropped, because it reads again, and so are differences from a derived form:
     the new reading is compared with it afresh. A mark whose task was cancelled when
     the file was replaced still waits for its answer, unless a reviewer rejected the file."""
-    decided = [f for f, r in saved_rows(c, "field_results", v["id"]).items() if r["settled_by"] != "ai"]
+    decided = [f for f, r in saved_rows(c, "field_results", v["id"]).items() if r["settled_by"] not in READ_AGAIN]
     return c.execute(
         f"""SELECT t.*, t.state = 'reviewer' AS with_reviewer FROM tasks t WHERE version_id = %(v)s AND (({LIVE}
               AND ((reason NOT IN ('doubt', 'derived_mismatch') AND (reason <> 'audit' OR disputed)) OR field = ANY(%(decided)s) OR (kind IN ('station', 'whole_form') AND %(counted)s)

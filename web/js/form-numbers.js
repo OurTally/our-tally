@@ -39,7 +39,7 @@ function numberRow({ field, label, cell, order, plain }, hidden) {
   const checking = !cell || cell.mark === "being_checked";
   const written = writtenAs(cell);
   const total = field === "total" || field === "valid"; // nobody signs for a sum
-  const under = !total && cell?.settled_by === "reviewer" && t("form.reviewer");
+  const under = !total && ["reviewer", "iebc"].includes(cell?.settled_by) && t(`form.${cell.settled_by}`);
   const number = order && h("span", { class: "order", "aria-hidden": "true" }, order, !hidden && (checking || cell.under_review) && ring());
   if (checking && hidden) {
     return h("li", {}, number, h("span", { class: "who" }, label), h("span", { class: "place" }));

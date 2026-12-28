@@ -28,6 +28,9 @@ These are the owner's decisions. Do not change them without asking.
 - **Never change a number to make sums agree.** Faults on the paper are flags.
 - **We tally without IEBC's sums.** A form is settled from its own paper only, as if IEBC's B and C forms did not exist. Those are
   compared with our tally afterwards. A difference asks people to look at our number again; it never picks one.
+  **One exception:** a number that our copy does not show, because the scan is cut off or the writing is unclear, may be taken
+  from IEBC's B form once that is read (`app/settling/filling.py`). Everything on that form must add up, the valid votes must be the
+  same on both, and no digit we can see may differ. The form says so publicly, and never counts as a match with the B form.
 - **An admin can ask for a form to be tallied again.** Every earlier answer about its votes is set aside, also from volunteers and
   reviewers, and the form starts from nothing. The reason and the old answers are public.
 - **An officer who added wrongly:** the total is what the candidates' votes add up to, as IEBC does it. When two models read both

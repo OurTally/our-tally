@@ -36,6 +36,11 @@ def check_evidence(m: Moment) -> None:
             pair = [said[i][r["field"]] for i in r["reading_ids"]]
             assert len({x["model"] for x in pair}) == 2 and all((x["value"], x["mark"]) == seen for x in pair), f"{where}: no two AI readings"
             continue
+        if r["settled_by"] == "iebc":
+            assert "filled_from_b" in m.versions[r["version_id"]]["flags"], f"{where}: not said in public"
+            row = next(x for x in m.t["derived"] if x["version_id"] == r["from_version"] and x["station_id"] == m.station_of[r["version_id"]])
+            assert row["cells"]["valid" if r["field"] == "total" else r["field"]]["value"] == r["value"], f"{where}: not on the B form"
+            continue
         task = tasks[r["task_id"]]
         assert (task["result"][r["field"]]["value"], task["result"][r["field"]]["mark"]) == seen, f"{where} is not its task's result"
         if r["settled_by"] == "people":

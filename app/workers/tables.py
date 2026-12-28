@@ -4,6 +4,7 @@ from psycopg import Rollback
 from app import derived
 from app.checks import Value
 from app.db import tx
+from app.settling.filling import fill_all
 from app.workers import prompts
 from app.workers.agreeing import pairs, saved_readings
 from app.workers.form import Form, flag, still
@@ -59,15 +60,18 @@ def settle_table(form: Form, last: bool = False) -> bool:
     found = agreed_parts(form)
     if None in found:
         return False
-    table = [row for part in found for row in part or ()]
+    table, settled = [row for part in found for row in part or ()], False
     with tx() as c:
         if still(c, form) is None:
             return True
         with c.transaction():
-            if derived.store_rows(c, form.version_id, table) and not last:
+            # When preprocess did not see the end of the table, a page of it may be lost. Only right sums prove that none is.
+            if derived.store_rows(c, form.version_id, table) and (not last or form.prep.get("end_unseen")):
                 raise Rollback
             if form.prep.get("pages", 1) > form.prep.get("pages_read", 1):  # store_rows writes the flags afresh
                 flag(c, form.version_id, "several_pages")
             derived.compare_form(c, form.version_id)
-            return True
-    return False
+            settled = True
+    if settled:
+        fill_all(form.version_id)
+    return settled

@@ -6,7 +6,7 @@ import { addText } from "./text.js";
 
 addText(FORMS);
 const box = $("#compare");
-const ORDER = ["differs", "row_missing", "station_not_listed", "station_form_missing", "not_settled_yet", "matches"];
+const ORDER = ["differs", "row_missing", "station_not_listed", "station_form_missing", "not_settled_yet", "filled_in", "matches"];
 
 load(box, async () => {
   const id = lastPart();

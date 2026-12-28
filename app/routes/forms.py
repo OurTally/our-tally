@@ -176,7 +176,8 @@ def _readings(c: Conn, ids: list[str], settled: dict[str, dict[str, Row]]) -> li
             for r in rows]
 
 
-BY = {"ai": "AI readings agreed", "people": "Decided by people", "reviewer": "Decided by a reviewer"}
+BY = {"ai": "AI readings agreed", "people": "Decided by people", "reviewer": "Decided by a reviewer",
+      "iebc": "Taken from IEBC's constituency form"}
 
 
 def _decisions(c: Conn, ids: list[str], settled: dict[str, dict[str, Row]]) -> list[Row]:

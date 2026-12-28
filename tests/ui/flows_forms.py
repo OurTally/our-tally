@@ -15,11 +15,14 @@ def form_shows_who_checked(_: BrowserContext, page: Page) -> None:
     form = page.request.get(BASE + "/forms/frm_3").json()
     form["votes"][0]["people"] = 4
     form["votes"][3] |= {"settled_by": "reviewer", "people": None}
+    form["votes"][2] |= {"settled_by": "iebc", "people": None}
+    form["flags"] = ["cut_off", "filled_from_b"]
     page.route("**/forms/frm_3", lambda route: route.fulfill(json=form))
     page.goto(BASE + "/form/frm_3")
     rows = page.locator(".numbers li")
     expect(rows.nth(3).locator(".by")).to_have_text("decided by a reviewer")
-    expect(page.locator(".numbers .by")).to_have_count(1)
+    expect(rows.nth(2).locator(".by")).to_have_text("from IEBC's constituency form")
+    expect(page.locator(".numbers .by")).to_have_count(2)
     expect(page.get_by_text("Read by AI")).to_have_count(0)
     expect(page.locator(".totals li").filter(has_text="Valid votes").locator(".by")).to_have_count(0)  # a total
     shot(page, "form-people", True)

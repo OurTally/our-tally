@@ -63,6 +63,7 @@ When a station form's votes settle, it calls `app.derived.refresh_for_station(c,
 Two different models agree on every vote field, value and mark. Candidates sum to `total`; `total` = `valid`. `registered` equals the station register, or it is left out: turnout and the limit on votes use the register, so a doubt about this figure holds no votes back, asks nobody and buys no dearer reading. A figure that fewer than 5 volunteers typed and that is not the register's is withdrawn too. The page then shows the register's figure, named as IEBC's list. The API says `being_checked`. Votes plus rejected do not exceed registered. A box the ink check says is empty must not hold a number. Any failure escalates, then goes to people. Faults on the paper itself are flags, not reasons to change a number.
 
 ## JSON numbers
+`settled_by` is `ai`, `people`, `reviewer` or `iebc`: a number our copy does not show, from the B form in `from_version` (`app/settling/filling.py`, flag `filled_from_b`; the comparison says `filled_in`, never `matches`).
 `claims.answer`, `derived_rows.cells` and task results use `{field: {"as_written", "value", "mark"}}`. The database refuses a value on anything not `written`.
 
 ## Flags on a version

@@ -61,6 +61,15 @@ def test_a_faulty_b_form_is_read_again_and_then_saved_with_its_faults(place: Pla
     assert rows[place.code]["candidate_2"]["mark"] == marks[votes[1]] and rows[place.code]["candidate_2"]["value"] is None
 
 
+@pytest.mark.parametrize(("valid", "saved"), [("60", True), ("50", False)])
+def test_a_table_whose_end_was_not_seen_is_saved_only_when_it_adds_up(place: Place, models: Models, valid: str, saved: bool) -> None:
+    """Else a lost page would look like polling stations that IEBC left out."""
+    version = place.ready("36B", end_unseen=True)
+    models.answers = {m: [table(place.code, votes=["60", "0"], valid=valid)] for m in (ONE, TWO, STRONG)}
+    rows, v = second(version)
+    assert bool(rows) == saved and bool(v["failed_reason"]) != saved
+
+
 @pytest.mark.parametrize("answers", [["60", "50", "40"], ["60", "50", None]])
 def test_a_b_form_the_models_read_differently_goes_to_a_reviewer(place: Place, models: Models, answers: list[str | None]) -> None:
     version = place.ready("36B")

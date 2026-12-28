@@ -36,6 +36,8 @@ class Moment:
         with stack.db() as c:
             self.t: dict[str, list[Row]] = {name: c.execute(sql).fetchall() for name, sql in SQL.items()}  # type: ignore[arg-type]
         self.versions = {v["id"]: v for v in self.t["versions"]}
+        stations = {f["id"]: f["station_id"] for f in self.t["forms"]}
+        self.station_of = {v["id"]: stations.get(v["form_id"]) for v in self.t["versions"]}
         self.results: dict[str, dict[str, Row]] = defaultdict(dict)
         self.proposed: dict[str, dict[str, Row]] = defaultdict(dict)
         for name, into in (("results", self.results), ("proposed", self.proposed)):

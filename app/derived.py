@@ -9,7 +9,7 @@ from psycopg.types.json import Jsonb
 from app import checks, settle
 from app.checks import Value
 from app.db import Conn, Row, audit
-from app.settling.base import REGISTERED, wrong_sum_accepted
+from app.settling.base import FILLED, REGISTERED, wrong_sum_accepted
 
 TOTAL_ROW = "total"  # row_code of the printed column totals
 BAD_SUMS = ("row_sums_differ", "column_totals_differ", "column_totals_missing", "row_repeated")
@@ -184,7 +184,7 @@ def _lock_a_forms(c: Conn, seat_id: int, station_ids: list[int]) -> tuple[dict[i
     ).fetchall()
     current = {f["station_id"]: f["current_version_id"] for f in forms if f["current_version_id"]}
     versions = c.execute(
-        "SELECT id, votes_status, prep FROM form_versions WHERE id = ANY(%s) ORDER BY id FOR NO KEY UPDATE", (list(current.values()),)
+        "SELECT id, votes_status, prep, flags FROM form_versions WHERE id = ANY(%s) ORDER BY id FOR NO KEY UPDATE", (list(current.values()),)
     ).fetchall()
     return current, versions
 
@@ -218,6 +218,8 @@ def _compare_row(cells: Row, a: Row | None, fields: list[str]) -> tuple[str, lis
         differing.remove("valid")  # a station form has the valid votes twice, and the officer filled in one of the two
     if differing:
         return "differs", differing
+    if FILLED in a["flags"]:
+        return "filled_in", []  # from this very form, so it proves nothing
     # A cell we could not read on the B form says nothing against the A form, but it is not a match either.
     return ("matches" if len(readable) == len(fields) else "not_settled_yet"), []
 

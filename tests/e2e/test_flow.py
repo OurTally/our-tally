@@ -92,12 +92,15 @@ def test_3_a_mark_keeps_the_votes(world: World) -> None:
 
 def test_4_the_ward_form_is_compared(world: World) -> None:
     changed = {(world.papers[WARD_DIFFERS].code, "candidate_3"): "8"}
-    assert world.scraper.upload(paper_.ward_form(world.papers, changed))["current"]
+    listed = [p for n, p in enumerate(world.papers) if n != PEOPLE_SPLIT]  # else the ward form would answer it, and nobody would be asked
+    assert world.scraper.upload(paper_.ward_form(listed, changed))["current"]
     m = world.check()
     rows = {r["row_code"]: r["result"] for r in m.t["comparisons"]}
     code = paper_.station_code
-    assert rows[code(LATE)] == "station_form_missing" and rows[code(AI_UNSURE)] == "not_settled_yet"
-    assert {n for n in range(STATIONS) if rows[code(n)] == "differs"} == {EMPTY_BOX, WARD_DIFFERS, SWAPPED, HIDDEN_OVER}
+    assert rows[code(LATE)] == "station_form_missing" and rows[code(AI_UNSURE)] == "filled_in"
+    unsure = world.state(AI_UNSURE, m)
+    assert unsure["tallied"] and unsure["numbers"]["candidate_2"]["value"] == 34 and "filled_from_b" in unsure["flags"]
+    assert {n for n in range(STATIONS) if rows[code(n)] == "differs"} == {EMPTY_BOX, WARD_DIFFERS, SWAPPED, HIDDEN_OVER, PEOPLE_SPLIT}
     assert world.state(WARD_DIFFERS, m)["asked"] == {"candidate_3", "valid"} and world.state(WARD_DIFFERS, m)["tallied"]
     world.verify_published_set()
 

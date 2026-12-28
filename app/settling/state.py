@@ -10,6 +10,7 @@ from app.settling.accepting import accept_proposals
 from app.settling.asking import add_task, is_report
 from app.settling.base import (
     COUNTED,
+    FILLED,
     OWN_FLAGS,
     READING,
     REGISTERED,
@@ -77,7 +78,7 @@ def update_form(c: Conn, v: Row, fields: list[str], approved: bool = False) -> N
             faults = [f for f in faults if f != "sums_differ"]  # not the paper's fault until people have confirmed it
         if "registered" in rows and rows["registered"]["settled_by"] == "ai":
             faults = [f for f in faults if f != "differs_from_register"]  # nor this
-        flags = [*faults, *(f for f in v["flags"] if f not in OWN_FLAGS)]
+        flags = [*faults, *([FILLED] if any(r["settled_by"] == "iebc" for r in rows.values()) else []), *(f for f in v["flags"] if f not in OWN_FLAGS)]
         c.execute("UPDATE form_versions SET flags = %s WHERE id = %s", (flags, version_id))
 
     for f in ask:

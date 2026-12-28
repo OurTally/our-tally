@@ -62,3 +62,15 @@ def test_a_cut_form_that_ai_read_whole_is_tallied(place: Place, models: Models) 
     first_pass.step(version, 1)
     with tx() as c:
         assert one(c, "SELECT votes_status AS s FROM form_versions WHERE id = %s", version)["s"] == "ai_agreed"
+
+
+def test_what_is_read_beside_the_cut_is_kept(place: Place, models: Models) -> None:
+    """No model can read a candidate, and says so. The boxes further left are whole, and tie this form to IEBC's B form."""
+    version = place.ready(cut_off=CUT)
+    seen = GOOD | dict.fromkeys(CUT, "?")
+    models.answers = {ONE: [seen], TWO: [seen]}
+    first_pass.step(version, 1)
+    with tx() as c:
+        rows = c.execute("""SELECT x.value FROM readings r JOIN reading_values x ON x.reading_id = r.id
+                            WHERE r.version_id = %s AND x.field = 'valid' AND NOT r.raw ? 'unusable'""", (version,)).fetchall()
+    assert [r["value"] for r in rows] == [100, 100]

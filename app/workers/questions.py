@@ -14,7 +14,8 @@ def boxes_question(form: Form, prompt: str, pictures: list[tuple[str, bytes]], p
     def parse(answer: dict[str, Any]) -> Values:
         seen = prompts.read_boxes(answer, form.fields)
         written = set(form.names) - set(form.prep["empty_boxes"]) if form.prep["gate"] else set()
-        if written and all(seen[f].mark != "written" for f in form.names):  # seen on real scans, from one host
+        honest = ("written", "unreadable") if form.prep.get("cut_off") else ("written",)
+        if written and all(seen[f].mark not in honest for f in form.names):  # seen on real scans, from one host
             raise PermanentError("the answer says all votes are empty, but there is writing")
         return seen
 

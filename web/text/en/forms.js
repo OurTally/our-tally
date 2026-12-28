@@ -20,6 +20,7 @@ export default {
 "form.history": "What changed",
 "form.before_now": "We changed {before} to {now}.",
 "form.see_numbers": {"one": "See 1 number", "other": "See {n} numbers"},
+"form.iebc": "from IEBC's constituency form",
 "form.reviewer": "decided by a reviewer",
 "form.open_file": "Open this file",
 "form.ai_unsure": "AI was not sure about every number. Volunteers are reading the rest.",
@@ -28,6 +29,7 @@ export default {
 
 "flag.iebc_disregarded": "IEBC set this form aside. A reviewer is looking at it.",
 "flag.cut_off": "IEBC's scan is cut off at the edge of the votes.",
+"flag.filled_from_b": "Our copy does not show some of these votes. We took them from IEBC's constituency form.",
 "flag.cannot_be_opened": "This file cannot be opened.",
 "flag.total_left_blank": "Total left blank",
 "flag.sums_differ": "The officer's total is wrong. We add up each candidate's votes ourselves.",
@@ -77,6 +79,7 @@ export default {
 "compare.station_form_missing": "Polling station form missing",
 "compare.station_not_listed": "Polling station not on the list",
 "compare.row_missing": "Polling station not on this form",
+"compare.filled_in": "Filled in from this form",
 "compare.not_settled_yet": "Waiting to be tallied",
 "compare.look": "Rows with a problem",
 "compare.all_same": "The numbers match in every row we could compare.",
