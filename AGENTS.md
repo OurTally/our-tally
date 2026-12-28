@@ -39,7 +39,8 @@ These are the owner's decisions. Do not change them without asking.
   it publicly. With 1 rejected vote, or stray ink in a box read as empty or 0, people decide.
   Not when every reading sees only a dash in the rejected, objected and disputed boxes and the votes add up: that is one line through empty boxes.
 - **Two different models must agree,** and the checks must pass, before an AI
-  reading counts. Doubt goes to stronger models, then to people.
+  reading counts. Doubt goes to the same models with a normalized picture beside the colour one, then to a dearer
+  model, then to people.
 - **A model runs only at the company that made it** (GPT at OpenAI, Claude at
   Anthropic), never at Bedrock, Azure, Vertex or another host.
 - **X people must agree.** X is a setting, never a number in code. It is 1 for a number AI had trouble with, and then a

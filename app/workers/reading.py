@@ -28,7 +28,7 @@ class Question[T]:
     pictures: list[tuple[str, bytes]]
     shape: dict[str, Any]
     parse: Callable[[dict[str, Any]], T]  # raises PermanentError when the shape is wrong
-    picture: str  # which picture it shows: prepared, original, both, or marked (a second look after a report)
+    picture: str  # which picture it shows: prepared, original, normalized, both, or marked (a second look after a report)
     look: str  # the treatment of the prepared picture, see images.LOOKS
     view: str = "table"  # or rows: one picture for each row
     think: bool = True

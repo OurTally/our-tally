@@ -21,6 +21,16 @@ To add a model, first test how well it reads real forms. Then add one line for i
 
 The models of the second pass are asked one after another, each only when the ones before it left something in doubt. In `.env`, `AI_FORM_LIMIT_USD` (0.30) is the most one polling station form may cost, and `AI_TABLE_LIMIT_USD` (2) the most for one long table, a B or C form. At the limit the form goes to people. An admin sets `ai_daily_limit_usd`, the most for a whole day. Before each call the worker sets aside the most it can cost, so the limit for a form must be higher than what a form really costs. A call without an answer counts at its most for an hour, but one alone does not hold up the form, nor do those of another model. When a second one leaves no room to ask a stronger model again, the boxes in doubt go to people at once. A worker warns at start, and staff status shows (`ai_never_asked`), when a limit leaves no room for a model.
 
+## Hard-to-read scans
+
+`app/normalizer.py` makes faint pencil, coloured patterns, shadows and stains legible. It changes only tone, scale and rotation, so it cannot invent a digit, and it never touches the original:
+
+```
+uv run python -m app.normalizer scans/ --out legible/
+```
+
+For each page it writes a grey picture, an upright colour copy and a JSON file with the SHA-256 of the source and the settings. `--help` says which setting to change when a page comes out badly. The first two models get such a picture beside the colour one when they could not agree, before a dearer model is asked.
+
 ## How fast the queues are emptied
 
 A flood of forms waits in the queue, so that it overwhelms neither our computers nor the AI provider. In `.env`:

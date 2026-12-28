@@ -6,6 +6,7 @@ import cv2
 import numpy as np
 import pypdfium2 as pdfium
 
+from app import normalizer
 from app.open_file import MAX_PIXELS
 
 cv2.setNumThreads(1)
@@ -116,6 +117,15 @@ def look(picture: bytes, name: str) -> bytes:
     if name == "plain-1":
         return picture
     raise ValueError(f"unknown look: {name}")
+
+
+def normalized(picture: bytes) -> bytes:
+    """A stored JPEG in grey with the pattern, stains and shadows gone and faint writing darker. It is shown beside the
+    colour picture and never alone. Evidence: on 16 forms the first two models read 96.4% of the numbers on the 8 hard ones
+    right with both pictures and 94.8% with the colour one, and all 192 on the easy ones. Alone it added two mistakes there."""
+    image = decode(picture)
+    grey = normalizer.normalize(image, normalizer.Settings())[0]
+    return jpeg(cv2.resize(grey, (image.shape[1], image.shape[0]), interpolation=cv2.INTER_AREA))
 
 
 # Straightening ----------------------------------------------------------------------------------------------

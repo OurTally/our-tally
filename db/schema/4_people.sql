@@ -65,7 +65,7 @@ BEGIN
         AND x.value IS NOT DISTINCT FROM NEW.value AND (x.value IS NOT NULL OR x.as_written = NEW.as_written OR x.mark <> 'written')
       WHERE r.id = ANY(NEW.reading_ids) AND r.version_id = NEW.version_id
         AND r.pass IN ('first_pass', 'second_pass') AND NOT r.raw ? 'unusable'
-        AND r.raw->>'picture' IN ('prepared', 'original', 'both');  -- 'marked', the look after a report, is no evidence
+        AND r.raw->>'picture' IN ('prepared', 'original', 'normalized', 'both');  -- 'marked', the look after a report, is no evidence
   ELSE
     SELECT t.reason <> 'known' AND t.result->NEW.field->>'mark' = NEW.mark::text
         AND t.result->NEW.field->>'as_written' = NEW.as_written AND (t.result->NEW.field->>'value')::int IS NOT DISTINCT FROM NEW.value

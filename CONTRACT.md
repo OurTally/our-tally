@@ -150,8 +150,9 @@ The original file is never changed. Pre-process makes normalized copies: turned 
 Order of pictures, each step at most once per form:
 1. First pass: both models read the pre-processed picture. Skipped if pre-process failed its checks.
 2. Still in the first pass, if they cannot read it or disagree: both read the original, only turned upright and shrunk.
-3. Second pass: a stronger model gets the original and the pre-processed picture together. If the settings name more than one, the next is asked only when anything is still in doubt.
-4. People.
+3. Still in the first pass, before a dearer model is asked: both get the close-up of the number tables in colour and normalized (`app/normalizer.py`). Not when only the paper is wrong.
+4. Second pass: a stronger model gets the original and the pre-processed picture together. If the settings name more than one, the next is asked only when anything is still in doubt.
+5. People.
 Agreement is always between two different models on the same picture, and at least one of them must be from the first pass: the stronger models never confirm each other. A model never agrees with itself, and a value contradicted at a later step is a doubt.
 
 ## Forms are shown in full

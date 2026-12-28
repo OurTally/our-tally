@@ -62,7 +62,7 @@ def agreeing_readings(c: Conn, v: Row, values: Mapping[str, Value]) -> list[int]
     readings = c.execute(
         """SELECT id, model, pass, raw->>'picture' AS picture FROM readings
            WHERE version_id = %s AND generation = %s AND pass IN ('first_pass', 'second_pass')
-             AND raw->>'picture' IN ('prepared', 'original', 'both') AND NOT raw ? 'unusable' ORDER BY id""",
+             AND raw->>'picture' IN ('prepared', 'original', 'normalized', 'both') AND NOT raw ? 'unusable' ORDER BY id""",
         (v["id"], v["generation"]),
     ).fetchall()
     seen: dict[int, dict[str, Value]] = {r["id"]: {} for r in readings}

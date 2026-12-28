@@ -72,7 +72,7 @@ def _only_the_sum(c: Conn, version_id: str) -> tuple[Row, dict[str, Value], list
     read: dict[str, Value] = {}
     for x in c.execute("""SELECT x.* FROM readings r JOIN reading_values x ON x.reading_id = r.id WHERE r.version_id = %s
                           AND r.generation = %s AND r.pass IN ('first_pass', 'second_pass') AND x.field = ANY(%s)
-                          AND r.raw->>'picture' IN ('prepared', 'original', 'both') AND NOT r.raw ? 'unusable' ORDER BY r.id""",
+                          AND r.raw->>'picture' IN ('prepared', 'original', 'normalized', 'both') AND NOT r.raw ? 'unusable' ORDER BY r.id""",
                        (version_id, v["generation"], about)):  # fmt: skip
         value = Value(x["as_written"], x["value"], x["mark"])
         seen[x["field"]].add(value.says)

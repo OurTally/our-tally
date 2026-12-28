@@ -50,7 +50,7 @@ def _split(c: Conn, v: Row, field: str, printed: Value, ours: Value | None) -> t
     rows = c.execute(
         """SELECT r.id, r.model, r.pass, x.as_written, x.value, x.mark FROM readings r JOIN reading_values x ON x.reading_id = r.id
            WHERE r.version_id = %s AND r.generation = %s AND x.field = %s AND r.pass IN ('first_pass', 'second_pass')
-             AND r.raw->>'picture' IN ('prepared', 'original', 'both') AND NOT r.raw ? 'unusable' ORDER BY r.id""",
+             AND r.raw->>'picture' IN ('prepared', 'original', 'normalized', 'both') AND NOT r.raw ? 'unusable' ORDER BY r.id""",
         (v["id"], v["generation"], field)).fetchall()
     said = {r["value"] for r in rows}
     if None in said or len(said) != 2 or printed.value not in said or (ours and ours.value not in said):

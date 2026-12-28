@@ -51,6 +51,10 @@ BOTH = """You get the same form twice: first the original, then a prepared close
 """
 
 
+TWO_WAYS = """You get the same picture twice: in colour, then normalized. Use both. The colour one shows overwriting and different inks.
+"""
+
+
 def rows(form_type: str, names: Mapping[str, str], fields: list[str]) -> str:
     return f"""Each picture is ONE row cut from a Kenyan election Form {form_type}: the printed label on the left, the handwritten number on the right.
 Read each row by itself. Slivers of digits cut off at the top or bottom edge belong to other rows: ignore them.
