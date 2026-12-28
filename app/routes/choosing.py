@@ -27,7 +27,7 @@ def choose(request: Request) -> Response:
 @router.get("/by-elections")
 def by_elections(request: Request) -> Response:
     def make() -> Response:
-        rows = [f'<li><a href="{escape(addresses.area(e["slug"], seats[0], []))}"><b>{escape(e["name"])}</b> '
+        rows = [f'<li><a href="{escape(addresses.area(e["slug"], seats[0], []))}"><b>{escape(e["name"].removesuffix(" by-election"))}</b> '
                 f'<span>{escape(", ".join(t(f"office.{o}") for o in seats))}, {e["held_on"].day} {e["held_on"]:%B %Y}</span></a></li>'
                 for e in pages.elections() if e["slug"].startswith("by-") and (seats := pages.offices(e["id"]))]
         body = f'<ul class="rows">{"".join(rows)}</ul>' if rows else f'<p>{escape(t("by_elections.none"))}</p>'
