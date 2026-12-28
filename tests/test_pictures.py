@@ -129,8 +129,9 @@ def test_agents_ids_and_phone_numbers_are_never_kept() -> None:
 
 def test_a_page_with_no_tables_is_escalated(models: Models, place: Place) -> None:
     models.answers = {TWO: [{"turn": 90}]}
-    noise = np.random.default_rng(uuid.uuid4().int % 2**32).integers(180, 255, (1200, 900, 3), np.uint8)
-    version = place.version(data=images.jpeg(noise))
+    noise = np.random.default_rng(uuid.uuid4().int % 2**32).integers(180, 255, (12, 9, 3), np.uint8)
+    stains = cv2.resize(noise, (900, 1200), interpolation=cv2.INTER_CUBIC)  # speckles would keep OCR busy past its time limit
+    version = place.version(data=images.jpeg(stains))
     preprocess.preprocess(version, 1)
     with tx() as c:
         prep = one(c, "SELECT prep FROM form_versions WHERE id = %s", version)["prep"]
