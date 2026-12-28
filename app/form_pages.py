@@ -59,8 +59,7 @@ def _remarks(said: Row | None) -> str:
     if not said:
         return ""
     text = said["text"] if said["mark"] == "written" else t("remarks.unreadable" if said["mark"] == "unreadable" else "remarks.none")
-    by = "" if said["mark"] == "unreadable" else f'<p class="soft">{escape(t("remarks.by_ai"))}</p>'
-    return f'<h2>{escape(t("remarks.title"))}</h2><p class="remarks">{escape(text)}</p>{by}'
+    return f'<h2>{escape(t("remarks.title"))}</h2><p class="remarks">{escape(text)}</p>'
 
 
 def station_head(station: Row, address: str) -> Head:

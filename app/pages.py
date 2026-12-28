@@ -114,11 +114,11 @@ def area_top(place: Place, result: Row | None, far: Row, links: Links) -> str:
     if result is None:
         choose = escape(t(f"home.choose_{NEXT[len(place.path)]}"))
         return f'{trail}<section class="wrap lead" data-server>{which}<h1>{choose}</h1>{elections}</section>' + progress(far)
-    updated = f' {escape(t("home.updated", time=when(result["updated_at"])))}' if result["updated_at"] else ""
+    updated = f'<p class="off">{escape(t("home.updated", time=when(result["updated_at"])))}</p>' if result["tallied"] and result["updated_at"] else ""
     return (f'{trail}<h1 class="hide-text">{escape(office)}, {escape(where(place.path))}</h1>'
             f'<section class="wrap lead" data-nosnippet data-server>{which}'
             f'<p class="headline">{escape(headline(rows, result["forms_total"] - result["missing"]))}</p>{two(rows)}'
-            + (f'<p class="off">{escape(t("home.not_official"))}{updated}</p>' if result["tallied"] else "") + elections + "</section>"
+            + updated + elections + "</section>"
             + progress(far))
 
 

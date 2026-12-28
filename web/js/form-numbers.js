@@ -30,8 +30,7 @@ export const numberLists = (form, hidden) => h("div", {},
 
 /** What the officer wrote, as AI read it. Nothing when it was not read, or when a number of the form is still being asked about. */
 export const remarks = (said) => said && h("section", { class: "said" }, h("h2", {}, t("remarks.title")),
-  h("p", { class: "remarks" }, said.mark === "written" ? said.text : t(said.mark === "unreadable" ? "remarks.unreadable" : "remarks.none")),
-  said.mark !== "unreadable" && h("p", { class: "soft" }, t("remarks.by_ai")));
+  h("p", { class: "remarks" }, said.mark === "written" ? said.text : t(said.mark === "unreadable" ? "remarks.unreadable" : "remarks.none")));
 
 /** One number, and whether a reviewer decided it. Never how many people confirmed it.
     A number that is being checked is not sent by the API, so there is nothing to give away here. */

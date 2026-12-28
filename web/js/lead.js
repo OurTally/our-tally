@@ -70,7 +70,7 @@ export function lead(result, rows) {
         : [h("span", { class: "hide-text" }, t("lead.votes", { n: c.votes, text: num(c.votes) })), numeral(totals[i])]),
       h("b", { class: "share-of" }, c.votes === null ? noNumber(c) : shareOf(c, rows))))),
     two.length > 0 && compared(rows) && line([two[0].votes, two[1].votes, all - two[0].votes - two[1].votes]),
-    result.tallied > 0 && h("p", { class: "off" }, t("home.not_official"), result.updated_at && ` ${t("home.updated", { time: when(result.updated_at) })}`)];
+    result.tallied > 0 && result.updated_at && h("p", { class: "off" }, t("home.updated", { time: when(result.updated_at) }))];
 }
 function numeral({ text, unit }) {
   const [whole, part] = text.split("."), draw = (digits) => drawn(0, { text: digits, hidden: true });

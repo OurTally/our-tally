@@ -103,7 +103,6 @@ export default {
 "remarks.title": "Officer's remarks",
 "remarks.none": "No remarks written",
 "remarks.unreadable": "AI could not read the remarks.",
-"remarks.by_ai": "Read by AI",
 "form.compared": "We read this form and compared it with our tally.",
 "field.valid_once": "Valid votes",
 "field.total": "Total valid votes",
@@ -123,7 +122,6 @@ export default {
 "mark.being_checked": "Waiting to be tallied",
 
 "home.title": "Election results",
-"home.not_official": "Volunteer tally.",
 "home.help": "Help us tally",
 "home.help_about": "Read one number and type it.",
 "home.no_election": "No election is open yet.",
