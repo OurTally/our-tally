@@ -7,5 +7,5 @@ export function sourcesPart(questions) {
     h("p", {}, q.action === "source_mismatch" ? h("b", {}, t("admin.source_stopped")) : t("admin.source_question")),
     h("p", { class: "soft" }, when(q.at)),
     h("p", { class: "files" }, q.form_id && h("a", { class: "tap", href: `/form/${encodeURIComponent(q.form_id)}` }, t("admin.our_file")), " ",
-      webLink(q.detail.source_url) && h("a", { class: "tap", href: webLink(q.detail.source_url), target: "_blank", rel: "noopener noreferrer" }, t("admin.their_file")))))));
+      webLink(q.detail.source_url) && h("a", { class: "tap", href: webLink(q.detail.source_url) }, t("admin.their_file")))))));
 }

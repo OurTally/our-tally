@@ -25,7 +25,7 @@ export function sharing(title, words, look) {
   const sms = () => `sms:?&body=${encodeURIComponent(`${words().short} ${words().link}`)}`;
   const fresh = (address) => (event) => { event.currentTarget.href = address(); };
   return h("div", { class: look ? "share four" : "share" }, h("p", {}, title), h("div", {},
-    h("a", { class: "button", href: whatsapp(), onclick: fresh(whatsapp), target: "_blank", rel: "noopener noreferrer" }, sign(WHATSAPP, "whatsapp"), "WhatsApp"),
+    h("a", { class: "button", href: whatsapp(), onclick: fresh(whatsapp) }, sign(WHATSAPP, "whatsapp"), "WhatsApp"),
     matchMedia("(pointer: coarse)").matches && h("a", { class: "button", href: sms(), onclick: fresh(sms) }, sign(BUBBLE), "SMS"), // a computer has no SMS
     h("button", { type: "button", onclick: copy }, sign(CHAIN), label), look && statusButton(look)));
 }

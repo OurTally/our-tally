@@ -43,7 +43,7 @@ load(box, async () => {
     h("div", { class: "then" }, !form.compared && [numberLists(form, hidden), remarks(form.remarks)], h("div", { class: "after-form" },
       h("div", { class: "actions" }, usable(form) && wrongButton(form.version, rows.filter((r) => r.field)), again),
       h("details", {}, h("summary", {}, t("form.source")),
-        h("p", {}, t("form.fetched", { time: when(form.fetched_at) }), " ", webLink(form.source_url) && h("a", { href: form.source_url, rel: "noopener" }, t("form.at_iebc"))),
+        h("p", {}, t("form.fetched", { time: when(form.fetched_at) }), " ", webLink(form.source_url) && h("a", { href: form.source_url }, t("form.at_iebc"))),
         h("p", {}, t("form.file_code"), " ", h("span", { class: "code" }, form.image?.sha256), h("br"), t("form.file_code_means"))),
       changes))));
   samePlace();

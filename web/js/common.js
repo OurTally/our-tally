@@ -12,6 +12,10 @@ export function h(tag, props = {}, ...children) {
     if (name.startsWith("on")) node.addEventListener(name.slice(2), value);
     else node.setAttribute(name, value === true ? "" : value);
   }
+  if (tag === "a" && webLink(props.href) && node.host !== location.host) { // another website: ours stays open
+    node.target = "_blank";
+    node.rel = "noopener";
+  }
   node.append(...children.flat(Infinity).filter((c) => c !== null && c !== undefined && c !== false));
   return node;
 }

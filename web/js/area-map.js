@@ -31,8 +31,8 @@ export function areaMap(box, path, areas, address, light, none) {
   holder.setAttribute("aria-label", t("map.about"));
   box.replaceChildren(holder, near, whole,
     h("p", { class: "scale", "aria-hidden": "true" }, h("span", {}, t("map.none")), h("i"), h("span", {}, t("map.all"))), unsure,
-    h("p", { class: "credit" }, t("map.credit"), " ", h("a", { href: "https://github.com/benaboki/Kenya-County-Assembly-Boundaries", rel: "noopener" }, "B. and G. Omare, 2017"), ", ",
-      h("a", { href: "https://creativecommons.org/licenses/by/4.0/", rel: "noopener" }, "CC BY 4.0"), `. ${t("map.simplified")}`));
+    h("p", { class: "credit" }, t("map.credit"), " ", h("a", { href: "https://github.com/benaboki/Kenya-County-Assembly-Boundaries" }, "B. and G. Omare, 2017"), ", ",
+      h("a", { href: "https://creativecommons.org/licenses/by/4.0/" }, "CC BY 4.0"), `. ${t("map.simplified")}`));
   async function draw() {
     const kenya = await get("kenya"), onMap = new Set(kenya.areas.map((a) => a.c));
     if (path.length ? !onMap.has(path[0].code) : !areas.some((a) => onMap.has(a.code))) throw new Error("not on the map");
