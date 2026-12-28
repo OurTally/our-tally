@@ -23,13 +23,13 @@ The models of the second pass are asked one after another, each only when the on
 
 ## Hard-to-read scans
 
-`app/normalizer.py` makes faint pencil, coloured patterns, shadows and stains legible. It changes only tone, scale and rotation, so it cannot invent a digit, and it never touches the original:
+`app/rescue.py` straightens scans and phone photos and makes faint pencil, coloured patterns, shadows and stains legible. It changes only tone, scale, rotation and perspective, so it cannot invent a digit. It never touches the original and never refuses a page:
 
 ```
-uv run python -m app.normalizer scans/ --out legible/
+uv run python -m app.rescue scans/ --out legible/
 ```
 
-For each page it writes a grey picture, an upright colour copy and a JSON file with the SHA-256 of the source and the settings. `--help` says which setting to change when a page comes out badly. The first two models get such a picture beside the colour one when they could not agree, before a dearer model is asked.
+Each page gives a straight colour picture, a grey normalized one and a JSON record with the SHA-256 of the source, the settings, and `ok` or `review` with the reasons. A page to review also gets the original beside the results. `app/normalizer.py` says which setting to change when a page comes out badly. The first two models get such a grey picture beside the colour one when they could not agree, before a dearer model is asked.
 
 ## How fast the queues are emptied
 
