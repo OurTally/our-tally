@@ -109,7 +109,7 @@ def help_expired(_: BrowserContext, page: Page) -> None:
 @flow
 def help_no_task(_: BrowserContext, page: Page) -> None:
     start(page, "no_task")
-    expect(page.get_by_role("heading", name="No numbers to read")).to_be_visible()
+    expect(page.get_by_role("heading", name="All done. Thank you!")).to_be_visible()
     expect(page.get_by_text("People on your network")).to_have_count(0)
     start(page, "nearby")
     expect(page.get_by_text("People on your network have answered the numbers we have now.")).to_be_visible()

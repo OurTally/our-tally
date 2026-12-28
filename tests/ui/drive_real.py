@@ -98,7 +98,7 @@ def helping(browser: Browser) -> None:
     page.locator("#work summary", has_text="Report a mistake").click()
     page.get_by_label("Wrong form").check()
     page.get_by_role("button", name="Submit", exact=True).last.click()
-    expect(page.locator(".sign", has_text="Thank you. Here is another number.").or_(page.get_by_role("heading", name="No numbers to read"))).to_be_visible()
+    expect(page.locator(".sign", has_text="Thank you. Here is another number.").or_(page.get_by_role("heading", name="All done. Thank you!"))).to_be_visible()
     page.goto(BASE + "/help")
     page.get_by_text("What we keep").click()
     page.once("dialog", lambda d: d.accept())

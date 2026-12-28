@@ -118,7 +118,7 @@ async function next(note = "", thanks = false) {
   } else screen(
     h("h1", { tabindex: "-1" }, t("help.none")),
     h("p", {}, t(why === "answered-nearby" ? "help.none_nearby" : "help.none_about")),
-    h("p", { class: "actions" }, h("button", { type: "button", class: "main", onclick: () => next() }, t("button.again")), h("a", { class: "button", href: "/" }, t("help.results"))),
+    h("p", { class: "actions" }, h("a", { class: "button main", href: "/" }, t("help.results")), h("button", { type: "button", onclick: () => next() }, t("help.look_again"))),
     count() > 0 && shareAfter(count(), thanks));
   below(thanks);
   if (thanks) celebrate(count());
