@@ -2,6 +2,7 @@
 import base64
 import json
 import re
+import socket
 import time
 from dataclasses import dataclass
 from typing import Any
@@ -13,7 +14,11 @@ from app.workers.images import picture_tokens
 from app.workers.stream import joined
 
 TIMEOUT = 120  # seconds for the whole call; the slowest good answer in our tests took 89
-client = httpx.Client(base_url="https://openrouter.ai/api/v1", timeout=httpx.Timeout(TIMEOUT, connect=10))
+# Through rootless Podman's network an upload of over 2 MB stalls until the other side hangs up, unless little is on its way
+# at once. With 64 KB all of our test uploads of 4.3 MB took under 4 s, with 128 KB none got through.
+SMALL_STEPS = [(socket.SOL_SOCKET, socket.SO_SNDBUF, 65536)]
+client = httpx.Client(base_url="https://openrouter.ai/api/v1", timeout=httpx.Timeout(TIMEOUT, connect=10),
+                      transport=httpx.HTTPTransport(socket_options=SMALL_STEPS))
 
 
 @dataclass(frozen=True)
