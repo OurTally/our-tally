@@ -1,5 +1,5 @@
-"""GET /results/stream tells open pages that a seat has newer results, so that they need not ask again and again. It never
-sends the results: those come from /results, which a CDN can keep. A stream holds no thread and no database connection."""
+"""GET /results/stream sends open pages the newer results of a seat, so that they need not ask. A stream holds no thread and
+no database connection: the results are read once for all of them."""
 import asyncio
 import logging
 import random
@@ -19,26 +19,29 @@ from starlette.types import Receive, Scope, Send
 from app import live
 from app.errors import Problem
 from app.limits import limit, network
-from app.routes.public import still_old
+from app.routes import public
+from app.routes.news import news_of
 from app.routes.reads import Id, reporter_of
+from app.setup_kinds import Office
 from app.shown import election_exists, one, snapshot
 
 GAP = 7  # seconds between two messages about one seat, at least. More when many watch: about 250 pages ask each second
 BEAT = 25  # seconds until the last message is sent again. Cloudflare gives up after 125, some mobile networks after 30
 SLOW = 20  # seconds to take one message
 LIFE = (20 * 60, 40 * 60)  # then the page connects again. This ends streams whose phone vanished without a word
-# More pages than this ask every 1 to 2 minutes instead. A quarter of the files this process may open, so that others get in.
+# More pages than this ask every POLL_SECONDS instead. A quarter of the files this process may open, so that others get in.
 MOST = min(10_000, resource.getrlimit(resource.RLIMIT_NOFILE)[0] // 4)
 SURE = 10  # seconds. An election that becomes a draft again can be followed this much longer
 MOST_EACH = 0.2  # the share one address may hold. In Kenya many phones share one
 
 
 class Seat:
-    def __init__(self, election: str, office: str) -> None:
+    def __init__(self, election: str, office: Office) -> None:
         self.election, self.office = election, office
         self.told, self.at = 0, 0.0  # the last number sent, and when
         self.waits: tuple[int, float] | None = None  # the first one after it, and when we saw it
         self.pages: set[Stream] = set()
+        self.news = ""  # what comes with the last number, as JSON
 
 
 seats: dict[int, Seat] = {}  # only those with an open stream
@@ -56,6 +59,7 @@ class Stream(Response):
         del self.headers["content-length"]
         self.seat_id, self.seat, self.who = seat_id, seat, who
         self.next: asyncio.Future[None] = asyncio.get_running_loop().create_future()
+        self.sent = 0
 
     def wake(self, _: Any = None) -> None:
         if not self.next.done():
@@ -63,8 +67,10 @@ class Stream(Response):
 
     def message(self) -> bytes:
         spread = min(60, max(3, connected // 500))
+        news = self.seat.news if 0 < self.sent < self.seat.told else ""  # not at the start, and only once
+        self.sent = self.seat.told
         return (f"id: {self.seat.told}\nevent: changed\n"
-                f'data: {{"seat": {self.seat_id}, "number": {self.seat.told}, "spread": {spread}}}\n\n').encode()
+                f'data: {{"seat": {self.seat_id}, "number": {self.seat.told}, "spread": {spread}{news}}}\n\n').encode()
 
     async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
         global connected
@@ -119,10 +125,15 @@ async def tell() -> None:
         # The newest one if we can. On a busy night there is always something newer than an answer, so else the first one.
         seat.waits = seat.waits or last
         now = time.monotonic()
-        ready = [n for n, since in (last, seat.waits) if not still_old(seat.election, seat_id, seat.office, since)]
+        ready = [n for n, since in (last, seat.waits) if not public.still_old(seat.election, seat_id, seat.office, since)]
         if not ready or now - seat.at < gap:
             continue
         number, seat.waits = ready[0], None
+        try:
+            seat.news = await asyncio.to_thread(news_of, seat.election, seat_id, seat.office)
+        except Exception as e:  # noqa: BLE001 - the pages then ask by themselves, and other seats must not wait
+            seat.news = ""
+            log.warning("results: could not send those of seat %s: %s", seat_id, type(e).__name__)
         seat.told, seat.at = number, now
         for n, page in enumerate(list(seat.pages)):
             page.wake()
@@ -172,26 +183,26 @@ async def running(_: Any) -> AsyncIterator[None]:
 router = APIRouter(lifespan=running)
 
 
-_offices: dict[tuple[str, int], tuple[str, float]] = {}  # the office of seats asked for, and until when that is sure
-_asking: dict[tuple[str, int], asyncio.Future[str]] = {}
+_offices: dict[tuple[str, int], tuple[Office, float]] = {}  # the office of seats asked for, and until when that is sure
+_asking: dict[tuple[str, int], asyncio.Future[Office]] = {}
 
 
-def read_office(request: Request, election: str, seat: int) -> str:
+def read_office(request: Request, election: str, seat: int) -> Office:
     if (election, seat) not in _offices:  # a seat that is known costs nothing worth counting
         limit("read", request, reporter_of(request))
     with snapshot() as c:
         election_exists(c, election)
-        office = str(one(c, "seat", "SELECT office FROM seats WHERE id = %s AND election_id = %s", (seat, election))["office"])
+        office: Office = one(c, "seat", "SELECT office::text FROM seats WHERE id = %s AND election_id = %s", (seat, election))["office"]
     live.newest(seat)
     _offices[election, seat] = office, time.monotonic() + SURE
     return office
 
 
-async def office_of(request: Request, election: str, seat: int) -> str:
+async def office_of(request: Request, election: str, seat: int) -> Office:
     """After a restart every open page comes back at once, so the database is asked only once for all of them."""
     key = election, seat
     while True:
-        office, until = _offices.get(key, ("", 0.0))
+        office, until = _offices.get(key, ("mp", 0.0))  # nothing known: long over
         if time.monotonic() < until:
             return office
         if mine := key not in _asking:

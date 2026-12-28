@@ -7,6 +7,7 @@ from collections.abc import Iterable
 from dataclasses import dataclass
 from html import escape
 
+from app import addresses
 from app.addresses import Place
 from app.config import settings
 from app.db import Row
@@ -94,29 +95,36 @@ def _turnout(r: Row) -> str:
 class Links:
     """What stands around the numbers. An empty address is a step that would lead straight back here."""
 
-    above: list[str]  # Kenya, and every area above the last one
-    others: list[tuple[str, str]]  # other seats: the address and the name
+    above: list[str]  # of the election, the seat and every area
     elections: list[tuple[str, str]]  # and other elections
+
+
+def trail(steps: list[tuple[str, str]], inner: str = "") -> str:
+    """Where a page is: the election, the seat and the places, each with its address. The last one is the page itself."""
+    items = [f'<li><a href="{escape(a)}">{escape(name)}</a></li>' if a else f"<li><span>{escape(name)}</span></li>" for a, name in steps[:-1]]
+    return (f'<nav class="trail" aria-label="{escape(t("home.where"))}"><ol class="{inner}">{" ".join(items)} '
+            f'<li><b aria-current="page">{escape(steps[-1][1])}</b></li></ol></nav>')
+
+
+def way_to(place: Place, here: str) -> str:
+    """The election, the seat and the areas above a form or a polling station."""
+    e, slugs = place.election["slug"], [a["slug"] for a in place.path]
+    names = [t(f"office.{place.office}"), *(a["name"] for a in place.path)]
+    return trail([(f"/{e}", place.election["name"]), *((addresses.area(e, place.office, slugs[:n]), name) for n, name in enumerate(names)), ("", here)])
 
 
 def area_top(place: Place, result: Row | None, far: Row, links: Links) -> str:
     office, rows = t(f"office.{place.office}"), ranked(result["candidates"]) if result else []
-    steps = [f'<li><a href="{escape(a)}">{escape(name)}</a></li>' if a else f"<li><span>{escape(name)}</span></li>"
-             for a, name in zip(links.above, [t("home.kenya"), *(p["name"] for p in place.path)], strict=False)]
-    trail = (f'<nav class="trail" aria-label="{escape(t("home.where"))}"><ol class="wrap">{" ".join(steps)} '
-             f'<li><b aria-current="page">{escape(place.path[-1]["name"])}</b></li></ol></nav>' if place.path else "")
-    others = " ".join(f'<li><a href="{escape(a)}">{escape(name)}</a></li>' for a, name in links.others)
-    seat = f'<details class="seat"><summary>{escape(office)}</summary><ul>{others}</ul></details>' if others else f"<p>{escape(office)}</p>"
-    which = f'<div class="which"><p>{escape(place.election["name"])}</p> {seat}</div>'
+    path = trail([*zip(links.above, [place.election["name"], office, *(p["name"] for p in place.path)], strict=True)], "wrap")
     elections = ""
     if links.elections:
         elections = f'<p class="others">{escape(t("home.others"))} {" ".join(f"""<a href="{escape(a)}">{escape(name)}</a>""" for a, name in links.elections)}</p>'
     if result is None:
         choose = escape(t(f"home.choose_{NEXT[len(place.path)]}"))
-        return f'{trail}<section class="wrap lead" data-server>{which}<h1>{choose}</h1>{elections}</section>' + progress(far)
+        return f'{path}<section class="wrap lead" data-server><h1>{choose}</h1>{elections}</section>' + progress(far)
     updated = f'<p class="off">{escape(t("home.updated", time=when(result["updated_at"])))}</p>' if result["tallied"] and result["updated_at"] else ""
-    return (f'{trail}<h1 class="hide-text">{escape(office)}, {escape(where(place.path))}</h1>'
-            f'<section class="wrap lead" data-nosnippet data-server>{which}'
+    return (f'{path}<h1 class="hide-text">{escape(office)}, {escape(where(place.path))}</h1>'
+            f'<section class="wrap lead" data-nosnippet data-server>'
             f'<p class="headline">{escape(headline(rows, result["forms_total"] - result["missing"]))}</p>{two(rows)}'
             + updated + elections + "</section>"
             + progress(far))

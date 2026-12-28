@@ -1,0 +1,10 @@
+/* Where you are: the election, the seat and the places. All of it can be seen on a phone. */
+.trail { border-block: 1px solid var(--rule); }
+.trail ol { list-style: none; display: flex; flex-wrap: wrap; margin-block: 0; padding-block: .4rem; }
+.trail ol:not(.wrap) { padding-inline: 0; max-width: none; }
+.trail li { display: flex; align-items: center; min-height: 2.25rem; margin: 0; }
+.trail li:not(:last-child)::after { content: "\203A"; padding-inline: .5rem; color: var(--soft); }
+.trail a { display: flex; align-items: center; min-height: 2.25rem; color: var(--ink); }
+.trail + #form, .trail + #station { margin-top: 1.5rem; }
+.trail ~ .lead { padding-top: 1.25rem; }
+@media (min-width: 760px) { .trail li, .trail a { min-height: 2.75rem; } }

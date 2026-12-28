@@ -1,6 +1,6 @@
 // A phone short of memory forgets the page. Going back, or loading it again, then returns to the same place in it.
 const key = () => `place ${location.href}`;
-const parts = () => [...document.querySelectorAll("main details:not(.seat)")];
+const parts = () => [...document.querySelectorAll("main details")];
 let before = null;
 try {
   if (["back_forward", "reload"].includes(performance.getEntriesByType("navigation")[0]?.type)) before = JSON.parse(sessionStorage.getItem(key()));

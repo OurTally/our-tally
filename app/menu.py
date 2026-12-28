@@ -40,7 +40,7 @@ def _menu(election: str, office: str, now: str, path: str) -> str:
              _link("/by-elections", t("menu.by_elections"), "true" if by else "")]
     others = [_link(at, t(f"menu.{name}"), "page" if now == at else "")
               for at, name in (("/find", "browse"), ("/help", "help"), ("/leaderboard", "leaders"), ("/faq", "faq"))]
-    return "\n".join([f'<div class="drop beside">{results}{_drop("seat", seats)}</div>', f'<div class="drop">{_drop("election", kinds)}</div>', *others])
+    return "\n".join([f'<div class="drop">{_drop("election", kinds)}</div>', f'<div class="drop beside">{results}{_drop("seat", seats)}</div>', *others])
 
 
 def _seat(election: str, office: str, wanted: str) -> str:

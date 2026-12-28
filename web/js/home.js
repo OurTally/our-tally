@@ -56,8 +56,6 @@ async function draw(elections, offices) {
   }
   now = { elections, offices, path, next, beside, votes, result: votes && await api(votes, { newest: true }), spread: null, asOf: Date.now() + clockGap() };
   show(top, results());
-  const steps = $(".trail ol");
-  if (steps) steps.scrollLeft = steps.scrollWidth; // the last step says where you are
   show($("#candidates"), table());
   offerShare();
   if (location.search.includes("shared")) import("./shared.js").then((m) => m.opened("results")).catch(() => {}); // only a count
@@ -65,7 +63,7 @@ async function draw(elections, offices) {
   if (open.size && now.votes) await looking().then(() => look.fillOpened()).catch(console.error);
   await inWard;
   old = !agree(next, now);
-  keepUp((heard) => update(colour, heard), { finished: finished(), number: now.result?.number, more: old }, stream);
+  keepUp((heard, sent) => update(colour, heard, sent), { finished: finished(), number: now.result?.number, more: old }, stream);
 }
 
 /** Sharing is for people who have sent a number themselves. The block stays when it is there, so that a tap is never lost. */
@@ -81,10 +79,9 @@ const finished = () => election.status === "closed" || (forms().tallied > 0 && f
 
 function results() {
   const { elections, offices, path, result } = now, rows = result ? ranked(result.candidates) : [], far = forms();
-  return [trail(path),
+  return [trail(path, offices),
     result && h("h1", { class: "hide-text" }, `${officeName(office)}, ${path.at(-1)?.name ?? t("home.kenya")}`), // the headline is no title: it changes
-    h("section", { class: "wrap lead", "data-nosnippet": Boolean(result) }, h("div", { class: "which" }, h("p", {}, election.name), choice(offices, path)),
-      result ? lead(result, rows) : h("h1", {}, t(`home.choose_${NEXT[path.length]}`)), otherElections(elections)),
+    h("section", { class: "wrap lead", "data-nosnippet": Boolean(result) }, result ? lead(result, rows) : h("h1", {}, t(`home.choose_${NEXT[path.length]}`)), otherElections(elections)),
     progress(far, result && areaTurnout(result))];
 }
 const table = () => candidates(now.result ? ranked(now.result.candidates) : [], order, (name) => {
@@ -136,14 +133,20 @@ let areasAt = Date.now(), old = false;
 /** The areas come from another reply. If they do not add up to the same number of forms, one of the two was an older copy. */
 const agree = (areas, { path, result }) => path.length === 3 || !result || areas.reduce((sum, a) => sum + a.tallied, 0) === result.tallied;
 const same = (a, b) => JSON.stringify({ ...a, number: 0 }) === JSON.stringify({ ...b, number: 0 });
-async function update(colour, heard) {
-  const before = now, { path, votes } = now, v = heard || null, got = votes && await api(votes + (v ? `&v=${v}` : "")), ward = path.length === 3;
+async function update(colour, heard, sent) {
+  const before = now, { path, votes } = now, v = heard || null, ward = path.length === 3;
+  const all = path.length === LEVEL[office] ? sent : null; // the stream sends the whole seat, not a part of it
+  const got = all?.results ?? (votes && await api(votes + (v ? `&v=${v}` : "")));
   const result = got && !(got.number < now.result.number) ? got : now.result; // a CDN or another server may be behind
   const news = !same(result, now.result), choose = ward ? now.beside : now.next;
   const fresh = news && now.spread ? await look.askSpread(result.number, v) : { result };
   old = old || news || !votes;
   let newer = null;
-  if (old && choose.length && (choose.length < 13 || Math.abs(Date.now() - areasAt) > 300000)) {
+  if (all?.areas && !ward) {
+    newer = all.areas.items.filter((a) => a.forms_total > 0);
+    areasAt = Date.now();
+    old = !agree(newer, { path, result });
+  } else if (old && choose.length && (choose.length < 13 || Math.abs(Date.now() - areasAt) > 300000)) {
     newer = (await inArea((ward ? path[1] : path.at(-1))?.id, v)).filter((a) => a.forms_total > 0);
     areasAt = Date.now();
     old = news && !agree(newer, { path, result }); // then ask once more
@@ -163,20 +166,13 @@ async function update(colour, heard) {
   return { finished: finished(), number: now.result?.number, more: old && choose.length > 0 };
 }
 
-function trail(path) {
-  if (!path.length) return null;
-  const steps = [{ name: t("home.kenya") }, ...path];
-  return h("nav", { class: "trail", "aria-label": t("home.where") }, h("ol", { class: "wrap" }, steps.map((a, i) => h("li", {},
-    i === path.length ? h("b", { "aria-current": "page" }, a.name)
-      : path[i].only ? h("span", {}, a.name) // it would lead straight back here
-        : h("a", { href: address(path.slice(0, i)) }, a.name)))));
-}
-
-/** The seat, and the other seats a tap away. */
-function choice(offices, path) {
-  if (offices.length < 2) return h("p", {}, officeName(office));
-  return h("details", { class: "seat" }, h("summary", {}, officeName(office)), h("ul", {},
-    offices.filter((o) => o !== office).map((o) => h("li", {}, h("a", { href: address(path, o) }, officeName(o))))));
+/** The election, the seat and the places. A step without a link would lead straight back here. */
+function trail(path, offices) {
+  const back = path.length > 0 && !path[0].only;
+  const steps = [[election.name, (back || office !== offices[0]) && `/${election.slug}`], [officeName(office), back && address([])],
+    ...path.map((a, i) => [a.name, path[i + 1] && !path[i + 1].only && address(path.slice(0, i + 1))])];
+  return h("nav", { class: "trail", "aria-label": t("home.where") }, h("ol", { class: "wrap" }, steps.map(([name, href], i) => h("li", {},
+    i === steps.length - 1 ? h("b", { "aria-current": "page" }, name) : href ? h("a", { href }, name) : h("span", {}, name)))));
 }
 function otherElections(elections) {
   const others = elections.filter((e) => e !== election);

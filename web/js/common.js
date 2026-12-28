@@ -185,7 +185,7 @@ const menu = $(".menu");
 menu?.addEventListener("click", (event) => { if (event.target.closest("a")) menu.open = false; });
 document.addEventListener("keydown", (event) => { if (event.key === "Escape") for (const open of document.querySelectorAll(".menu[open], .drop details[open]")) open.open = false; });
 document.addEventListener("pointerdown", (event) => {
-  for (const open of document.querySelectorAll(".menu[open], .seat[open], .wide details[open]")) if (!open.contains(event.target)) open.open = false;
+  for (const open of document.querySelectorAll(".menu[open], .wide details[open]")) if (!open.contains(event.target)) open.open = false;
 });
 
 /** A dialog that shows a photo large, with zoom. The photo is fetched only when it is opened.

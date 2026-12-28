@@ -7,10 +7,12 @@ from playwright.sync_api import BrowserContext, Page, Route, expect
 
 @flow
 def choose_a_seat(_: BrowserContext, page: Page) -> None:
-    page.goto(BASE)
-    page.locator(".seat summary").click()
+    page.goto(BASE + "/2027/president")
+    if page.locator(".menu > summary").is_visible():
+        page.locator(".menu > summary").click()
+    page.locator("header .beside summary").locator("visible=true").click()
     shot(page, "home-choose")
-    page.get_by_role("link", name="Member of Parliament").click()
+    page.locator("header").get_by_role("link", name="Member of Parliament").locator("visible=true").click()
     expect(page.get_by_role("heading", name="Choose a county", level=1)).to_be_visible()
     page.get_by_role("link", name="Mfano").first.click()
     page.get_by_role("link", name="Mfano North").click()

@@ -104,7 +104,7 @@ def page(request: Request, election: str, rest: str) -> Response:
             return go(place.moved)
         if place.form_id:
             return form_page(request, place)
-        return station_page(request, place.station_id, place.office, request.url.path) if place.station_id else results(request, place)
+        return station_page(request, place.station_id, place) if place.station_id else results(request, place)
     return safely(request, "home", make)
 
 
@@ -127,20 +127,23 @@ def compare(request: Request, form_id: str) -> Response:
 def station(request: Request, station_id: str) -> Response:
     if not station_id.isascii() or not station_id.isdigit():
         return missing_page(request)
-    return safely(request, "station", lambda: station_page(request, int(station_id), None, f"/station/{int(station_id)}"))
+    return safely(request, "station", lambda: station_page(request, int(station_id), None))
 
 
-def station_page(request: Request, station_id: int, office: str | None, address: str) -> Response:
-    s = places.station(station_id)
+def station_page(request: Request, station_id: int, place: Place | None) -> Response:
+    """Without a place it is the page of a polling station for every seat."""
+    s, office = places.station(station_id), place.office if place else None
+    address, way = (request.url.path, pages.way_to(place, s["name"])) if place else (f"/station/{station_id}", "")
     return show(request, "station", form_pages.station_head(s, address), cache=ALWAYS,
-                fills={'<div id="station">': f'<div id="station" data-id="{station_id}" data-office="{office or ""}">'
+                fills={'<div id="station">': f'{way}<div id="station" data-id="{station_id}" data-office="{office or ""}">'
                        + form_pages.station_body(s, office)})
 
 
 def form_page(request: Request, place: Place) -> Response:
     f = forms.form(place.form_id or "")
+    way = pages.way_to(place, form_pages.named(f) if f["station"] else t("form.name", type=f["form_type"]))
     return show(request, "form", form_pages.form_head(f, place), cache=FRESH,
-                fills={'<div id="form">': f'<div id="form" data-id="{f["id"]}">' + form_pages.form_body(f)})
+                fills={'<div id="form">': f'{way}<div id="form" data-id="{f["id"]}">' + form_pages.form_body(f)})
 
 
 # Results ------------------------------------------------------------------------------------------------------
@@ -181,8 +184,9 @@ def results(request: Request, place: Place, at_home: bool = False) -> Response:
     head = pages.area_head(place, addresses.area(e, office, slugs), own)
     if at_home and "by-election" not in e:
         head = Head(t("search.home.title", year=e[:4]), t("search.home.about", year=e[:4]), "/", t("search.share"), searchable=True)
-    links = pages.Links(["" if n in only else addresses.area(e, office, slugs[:n]) for n in range(len(slugs))],
-                        [(addresses.area(e, o, slugs), t(f"office.{o}")) for o in offices(place.election["id"]) if o != office],
+    above = ["" if n in only else addresses.area(e, office, slugs[:n]) for n in range(len(slugs))]
+    first = offices(place.election["id"])[0] == office  # then the address of the election leads to this seat
+    links = pages.Links(["" if first and not any(above[:1]) else f"/{e}", *above, ""],
                         [(f"/{x['slug']}", x["name"]) for x in elections() if x["id"] != place.election["id"]])
     below = ""
     if len(slugs) == 3:  # the landing page of a by-election in one ward stays short: the list is on the ward's own page

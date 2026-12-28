@@ -224,9 +224,9 @@ async function begin() {
   if (store.get("draft")?.typed && store.get("draft").claim === leave) leave = undefined; // half typed: they go on with that number
   if (unsent().length) return deliver();
   wait("wait.number");
-  const check = !store.get("helping", false) && await api("/helpers/bot-check").catch(() => null);
+  const check = !store.get("helping", false) && await api("/config").catch(() => null);
   await known;
-  if (check && check.site_key) screen(...invitation());
+  if (check && check.turnstile_site_key) screen(...invitation());
   else await next();
 }
 

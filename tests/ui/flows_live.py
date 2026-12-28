@@ -1,4 +1,6 @@
 """An open results page follows the tally by itself, and the person reading it is not disturbed."""
+import json
+
 from browser import BASE, flow
 from playwright.sync_api import BrowserContext, Page, Route, expect
 
@@ -61,4 +63,19 @@ def results_stream(context: BrowserContext, _: Page) -> None:
     page.goto(BASE + "/")
     expect(page.locator(".all tbody")).to_contain_text("2,000,000", timeout=15000)  # the stream ends at once here, so a little later than usual
     assert len(asked) == 2 and "&v=7" in asked[1], asked
+    page.close()
+
+
+@flow
+def results_in_the_stream(context: BrowserContext, _: Page) -> None:
+    """The newer results come with the message: the page shows them and asks for nothing."""
+    page, asked = context.new_page(), []
+    found = page.request.get(BASE + "/results?election=example-2027&seat=1").json()
+    newer = {**found, "number": 7, "candidates": [{**found["candidates"][0], "people_confirmed": None, "ai_agreed": 7_654_321}, *found["candidates"][1:]]}
+    page.on("request", lambda r: asked.append(r.url) if "/results?" in r.url else None)
+    page.route("**/results/stream?*", lambda route: route.fulfill(content_type="text/event-stream", body="".join(
+        f"event: changed\ndata: {json.dumps(x)}\n\n" for x in ({"seat": 1, "number": 0, "spread": 1}, {"seat": 1, "number": 7, "spread": 1, "results": newer}))))
+    page.goto(BASE + "/")
+    expect(page.locator(".all tbody")).to_contain_text("7,654,321", timeout=15000)
+    assert len(asked) == 1, asked
     page.close()

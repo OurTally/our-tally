@@ -31,7 +31,7 @@ def form_shows_who_checked(_: BrowserContext, page: Page) -> None:
     page.goto(BASE + "/form/frm_2")
     expect(page.get_by_text("AI was not sure about every number.")).to_be_visible()
     expect(page.locator(".numbers .place")).to_have_count(13)
-    expect(page.locator(".numbers .number")).to_have_count(0)
+    expect(page.locator(".numbers li").filter(has=page.locator(".number"))).to_contain_text(["Registered voters"])  # from IEBC's list
 
 
 @flow

@@ -223,9 +223,9 @@ def report(body: Json) -> Row:
     return {"received": True}
 
 
-@app.get("/helpers/bot-check")
-def bot_check() -> Row:
-    return {"site_key": settings.turnstile_site_key or None}
+@app.get("/config")
+def config() -> Row:
+    return {"poll_seconds": 120, "turnstile_site_key": settings.turnstile_site_key or None}
 
 
 # For the test driver: change how the pretend API behaves, and see what it was sent -------------------------------

@@ -28,8 +28,9 @@ def listed(links: Links, more: str | None) -> str:
     return f'<div data-server><ul class="rows">{pages.rows_of(links)}</ul>{following}</div>'
 
 
-def choose(place: Place, links: Links, more: str | None, others: list[Row]) -> str:
+def choose(place: Place, links: Links, following: str | None, others: list[Row]) -> str:
     """`others`: the other open elections."""
     names = " ".join(f'<a href="/find?election={escape(e["slug"])}">{escape(e["name"])}</a>' for e in others)
-    other = f'<p class="others">{escape(place.election["name"])}. {escape(t("home.others"))} {names}</p>' if others else ""
-    return f"<h2>{escape(pages.inside_title(place))}</h2>{other}{listed(links, more)}"
+    more = f". {escape(t('home.others'))} {names}" if others else ""
+    other = f'<p class="others">{escape(place.election["name"])}, {escape(t(f"office.{place.office}"))}{more}</p>'
+    return f"<h2>{escape(pages.inside_title(place))}</h2>{other}{listed(links, following)}"

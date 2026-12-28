@@ -1,29 +1,32 @@
 // Keeps an open page up to date without disturbing whoever reads it. Made to stay open for a whole election night.
-import { ApiError } from "./common.js";
+import { api, ApiError } from "./common.js";
 import { listen } from "./stream.js";
 
-const MINUTE = 60000, STILL = 4000, OFTEN = [1, 2], SELDOM = [9, 10];
+const MINUTE = 60000, STILL = 4000, SELDOM = [9, 10];
 const calm = matchMedia("(prefers-reduced-motion: reduce)");
 
-/** Keeps the page new while somebody can see it. With a `stream`, it hears of new results and then calls `check(number)`,
-    after a random time so that all phones do not ask at once. Without one it calls `check` every 1 to 2 minutes, and
-    every 10 when little more is expected. After a failure it waits longer each time, up to 10 minutes.
+/** Keeps the page new while somebody can see it. With a `stream`, it hears of new results and then calls `check(number, news)`.
+    When they did not come along, that is after a random time, so that all phones do not ask at once. Without a stream it calls
+    `check` every POLL_SECONDS of the server's .env, and every 10 minutes when little more is expected. After a failure it
+    waits longer each time, up to 10 minutes.
     `check` gives { finished, number, more }: the number of the results shown, and whether to ask again soon anyway. */
 export function keepUp(check, { finished, number = 0, more = false }, stream) {
-  let timer, busy = false, failed = 0, late = 0, fresh = Date.now(), wait = finished ? SELDOM : OFTEN, least = 0, due = 0;
+  let often = [2, 2.2], known = false, news = null; // minutes, until /config has said it
+  let timer, busy = false, failed = 0, late = 0, fresh = Date.now(), wait = finished ? SELDOM : null, least = 0, due = 0;
   let shown = number, heard = number;
-  const news = stream && globalThis.EventSource && !navigator.connection?.saveData && listen(stream, (to, spread) => {
+  const live = stream && globalThis.EventSource && !navigator.connection?.saveData && listen(stream, (to, spread, sent) => {
     if (to <= heard) return;
     heard = to;
     late = 0;
-    if (!busy && !failed) after(Math.random() * spread * 1000);
+    news = sent;
+    if (!busy && !failed) after(news ? 0 : Math.random() * spread * 1000);
   }, plan);
   const after = (time) => { clearTimeout(timer); due = Date.now() + time; timer = setTimeout(run, time); };
   function plan() { // when to ask next
     if (busy) return;
     if ((failed || heard > shown) && due > Date.now()) { after(due - Date.now()); return; } // a stream that comes and goes puts nothing off
-    if (news?.works() && !failed && heard <= shown && !more) { clearTimeout(timer); return; }
-    const usual = Math.max(least, MINUTE * (wait[0] + Math.random() * (wait[1] - wait[0])));
+    if (live?.works() && !failed && heard <= shown && !more) { clearTimeout(timer); return; }
+    const [from, to] = wait ?? often, usual = Math.max(least, MINUTE * (from + Math.random() * (to - from)));
     if (failed || heard <= shown) after(usual);
     else after(Math.min(usual, (1 + Math.random()) * 6000 * 2 ** late++)); // the last answer was still an older copy
   }
@@ -33,10 +36,17 @@ export function keepUp(check, { finished, number = 0, more = false }, stream) {
     busy = true;
     least = due = 0;
     try {
-      const got = await check(heard);
-      wait = got.finished ? SELDOM : OFTEN;
+      if (!known && !live?.works()) { // only a page without a stream needs it
+        const { poll_seconds: seconds } = await api("/config");
+        often = [seconds / 60, seconds / 55];
+        known = true;
+      }
+      const sent = news;
+      news = null;
+      const got = await check(heard, sent);
+      wait = got.finished ? SELDOM : null;
       ({ number: shown = 0, more } = got);
-      if (got.finished) news?.stop(); else news?.start();
+      if (got.finished) live?.stop(); else live?.start();
       failed = 0;
       fresh = Date.now();
     } catch (error) { // the last numbers stay, with their time
@@ -56,7 +66,7 @@ export function keepUp(check, { finished, number = 0, more = false }, stream) {
   };
   document.addEventListener("visibilitychange", () => back(0));
   addEventListener("online", () => back(5000)); // a whole network may come back at once
-  if (!finished) news?.start();
+  if (!finished) live?.start();
   plan();
 }
 

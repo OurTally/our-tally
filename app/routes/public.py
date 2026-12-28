@@ -7,6 +7,7 @@ from typing import Annotated, Any
 from fastapi import APIRouter, Query
 
 from app import live
+from app.config import settings
 from app.db import Conn, Row
 from app.errors import Problem
 from app.routes.reads import Cursor, Id, Limit, Office, public_reads
@@ -70,6 +71,13 @@ def still_old(election: str, seat: int, office: str, since: float) -> bool:
     now = time.monotonic()
     return any(until > now and began <= since and (key[:2] == (election, seat) or (key[:2] == ("areas", election) and key[3] in (None, office)))
                for key, (until, _, began) in list(_kept.items()))
+
+
+@reads.get("/config")
+def config() -> Row:
+    """The settings of the server that a browser needs. Name each one here: the others hold secrets.
+    `turnstile_site_key` is for the bot check before POST /helpers, null when there is none."""
+    return {"poll_seconds": settings.poll_seconds, "turnstile_site_key": settings.turnstile_site_key or None}
 
 
 # Browsing -----------------------------------------------------------------------------------------------------

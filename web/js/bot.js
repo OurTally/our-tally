@@ -22,7 +22,7 @@ function loadScript() {
 
 /** The token for POST /helpers, or "" when there is no check. `makeRoom` shows the screen for it and returns its box. */
 export async function botToken(makeRoom) {
-  const { site_key: sitekey } = await api("/helpers/bot-check");
+  const { turnstile_site_key: sitekey } = await api("/config");
   if (!sitekey) return "";
   const box = makeRoom();
   await loadScript();

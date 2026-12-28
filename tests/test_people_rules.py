@@ -122,13 +122,13 @@ def test_joining_needs_the_bot_check_when_it_is_configured(monkeypatch: pytest.M
         return httpx.Response(200, json={"success": data == {"secret": "s", "response": "good"}})
 
     def site_key() -> Any:
-        return TestClient(app, base_url=SITE).get("/helpers/bot-check").json()
+        return TestClient(app, base_url=SITE).get("/config").json()["turnstile_site_key"]
 
-    assert (join(None), site_key()) == (201, {"site_key": None})
+    assert (join(None), site_key()) == (201, None)
     monkeypatch.setattr(settings, "turnstile_secret", "s")
     monkeypatch.setattr(settings, "turnstile_site_key", "public")
     monkeypatch.setattr(httpx, "post", cloudflare)
-    assert site_key() == {"site_key": "public"}
+    assert site_key() == "public"
     assert [join(t) for t in (None, "", "bad", "down", "good")] == [
         "bot_check_missing", "bot_check_missing", "bot_check_failed", "bot_check_down", 201]
 

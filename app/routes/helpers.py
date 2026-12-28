@@ -78,13 +78,6 @@ class Start(BaseModel):
     bot_check: str = Field(default="", max_length=4000)
 
 
-@router.get("/helpers/bot-check")
-def bot_check(request: Request) -> Row:
-    """What the browser needs to run the bot check before POST /helpers. `site_key` is null when there is none."""
-    limit("read", request, phone(request))
-    return {"site_key": settings.turnstile_site_key or None}
-
-
 def start_limit(request: Request) -> None:
     limit("start_helping", request, phone(request))
 

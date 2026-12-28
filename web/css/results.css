@@ -4,19 +4,6 @@
 @media (min-width: 760px) { #area:has(> .message) { width: 100%; max-width: 76rem; margin-inline: auto; padding-inline: 1rem; } }
 /* Until the results are there, nothing below them shows: it would jump away under a thumb. */
 @media (scripting: enabled) { body:has(#area > .wait) :is(.help-us, .foot) { visibility: hidden; } }
-.trail { border-block: 1px solid var(--rule); }
-.trail ol { list-style: none; display: flex; overflow-x: auto; white-space: nowrap; scrollbar-width: none; margin-block: 0; }
-.trail li { display: flex; align-items: center; min-height: 3.25rem; margin: 0; }
-.trail li + li::before { content: "\203A"; padding-inline: .5rem; color: var(--soft); }
-.trail a { display: flex; align-items: center; min-height: 3.25rem; color: var(--ink); }
-.which { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-start; gap: 0 .75rem; position: relative; }
-.which > p { margin: 0; padding-block: .8rem; font-weight: 700; }
-.which > p:first-child { color: var(--green); }
-.which summary { white-space: nowrap; }
-.seat summary { color: var(--ink); }
-.seat ul { position: absolute; right: 0; top: 100%; z-index: 4; list-style: none; margin: 0; padding: .25rem 1.1rem; background: var(--paper); border: 2px solid var(--ink); }
-.seat li { margin: 0; }
-.seat li a { display: flex; align-items: center; min-height: 3.25rem; color: var(--ink); }
 .others { display: flex; flex-wrap: wrap; align-items: center; gap: 0 .75rem; margin: .25rem 0 -.75rem; color: var(--soft); }
 #choose .others { margin-bottom: .5rem; }
 .others a { display: flex; align-items: center; min-height: 3.25rem; }
@@ -101,7 +88,6 @@
 /* Before there are candidates, choosing a place comes first. */
 #below { display: flex; flex-direction: column; }
 #candidates:empty + .help-us, .ward:not(.landing) .help-us { order: 1; }
-@media (max-width: 26em) { .seat ul { left: 0; } } /* as wide as the page, because the office may be at either side */
 @media (max-width: 759px) { .two li:has(.point) { grid-template-columns: minmax(0, 1fr); } }
 @media (min-width: 760px) {
   .lead h1, .headline { font-size: 2.75rem; }

@@ -70,10 +70,13 @@ def test_a_page_that_hears_of_new_results_finds_them(site: Site, server: str) ->
             site.settled(code)
             news = next(heard)
             assert news["number"] > first["number"]
+            reply = httpx.get(f"{server}/results", params={**where, "v": news["number"]}).json()
+            assert news["results"] == reply and reply["tallied"] == tallied  # the page need not ask
             assert votes(site, server, news["number"]) == (tallied, news["number"])
             first = news
     with httpx.stream("GET", f"{server}/results/stream", params=where, timeout=20) as r:
-        assert next(messages(r))["number"] == first["number"]  # at once, and the same after a break
+        again = next(messages(r))
+        assert again["number"] == first["number"] and "results" not in again  # at once, and the same after a break
     live._numbers.clear()
     assert live.newest(where["seat"])[0] == first["number"]  # and in another process
 

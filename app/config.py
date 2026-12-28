@@ -30,6 +30,7 @@ class Settings(BaseSettings):
     secret_key: str = "local-only"  # keys the hashes of network addresses
     turnstile_secret: str = ""  # Cloudflare's bot check for new helpers. Empty: it always passes, only when local
     turnstile_site_key: str = ""  # its public half, sent to the browser
+    poll_seconds: int = Field(default=120, ge=10, le=3600)  # a page asks for new results this often when its live stream is broken
     site_url: str = "http://localhost:58000"  # passkeys only work on exactly this address
     search_on: bool = False  # SEARCH_ON=true: search engines may show the results pages. Off until launch
     vapid_private_key: str = ""  # signs the messages that invite helpers. Empty: no invitations

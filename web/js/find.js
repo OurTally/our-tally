@@ -1,5 +1,5 @@
 // Finding a polling station: by its name in every open election, or by choosing a county, a constituency and a ward of one.
-import { $, api, bar, h, list, load, message, params, query, show, t } from "./common.js";
+import { $, api, bar, h, list, load, message, officeName, params, query, show, t } from "./common.js";
 import { rowsBefore, samePlace } from "./back.js";
 import { placesList } from "./places.js";
 import { which } from "./which.js";
@@ -35,7 +35,7 @@ async function areas() {
   }
   const back = path.map((a, i) => !a.only && h("li", {}, h("a", { class: "tap", href: address(path.slice(0, i)) }, t(`find.other_${NEXT[i]}`)))).filter(Boolean);
   const last = path.at(-1), others = [back.length > 0 && h("ul", { class: "back" }, back.at(-1)), // one step back; the rest are a tap further
-    open.some((e) => e !== election) && h("p", { class: "others" }, `${election.name}. ${t("home.others")}`, open.map((e) => e !== election && [" ", h("a", { href: `/find?${query({ election: e.slug })}` }, e.name)]))];
+    h("p", { class: "others" }, `${election.name}, ${officeName(office)}`, open.some((e) => e !== election) && `. ${t("home.others")}`, open.map((e) => e !== election && [" ", h("a", { href: `/find?${query({ election: e.slug })}` }, e.name)]))];
   if (path.length < 3) {
     return show(choose, h("h2", {}, last ? t(`home.in_${last.kind}`, { name: last.name }) : t("home.choose_county")), others,
       h("ul", { class: "rows areas", "aria-label": t("progress.list") }, next.map((a) => h("li", {}, h("a", { href: address([...path, a]) }, h("b", {}, a.name),
