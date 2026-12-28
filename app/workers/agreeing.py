@@ -103,11 +103,12 @@ def accept(form: Form, values: Values, doubtful: Iterable[str]) -> None:
     with tx() as c:
         if still(c, form) is None:
             return
-        decided = {r["field"]: Value(r["as_written"], r["value"], r["mark"]) for r in
-                   c.execute("SELECT * FROM field_results WHERE version_id = %s", (form.version_id,)) if r["field"] in form.fields}
+        rows = [r for r in c.execute("SELECT * FROM field_results WHERE version_id = %s", (form.version_id,)) if r["field"] in form.fields]
+        decided = {r["field"]: Value(r["as_written"], r["value"], r["mark"]) for r in rows}
+        typed = {r["field"]: NOT_READ for r in rows if r["settled_by"] == "people" and r["field"] in form.names}  # see settle_ai
         asking = set(doubtful) - set(decided)
         while True:  # leaving a field out can make others impossible to check
-            known = {f: x for f, x in (values | decided).items() if f not in asking}
+            known = {f: x for f, x in (values | decided | typed).items() if f not in asking}
             unread = {f: NOT_READ for f in form.names if f not in known}
             empty = {*checks.nothing_in(known | unread, form.prep), *(f for f, v in decided.items() if v.mark != "written")}
             more = {f for f in checks.problems(known | unread, form.register, empty)[0] if f in known and f not in decided}

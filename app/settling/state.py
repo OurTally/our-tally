@@ -138,8 +138,8 @@ def _fits_another_way(c: Conn, v: Row, rows: Mapping[str, Row], read: Mapping[st
     few = [f for f, r in rows.items() if f.startswith("candidate_") and r["settled_by"] == "people"
            and r["answers_needed"] < setting(c, "answers_needed")["close_or_disputed"]]
     seen = c.execute("""SELECT DISTINCT x.field, x.value FROM readings r JOIN reading_values x ON x.reading_id = r.id
-                        WHERE r.version_id = %s AND r.generation = %s AND x.field = ANY(%s) AND x.value IS NOT NULL""",
-                     (v["id"], v["generation"], few)).fetchall()  # fmt: skip
+                        WHERE r.version_id = %s AND x.field = ANY(%s) AND x.value IS NOT NULL""",
+                     (v["id"], few)).fetchall()  # fmt: skip
     return sorted({x["field"] for x in seen if {votes - (read[x["field"]].value or 0) + x["value"]} == figures})
 
 

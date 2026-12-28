@@ -60,6 +60,7 @@ def form(form_id: str) -> Row:
         read = c.execute("""SELECT DISTINCT field FROM reading_values x JOIN readings r ON r.id = x.reading_id
                             WHERE r.version_id = %s""", (f["version"],)).fetchall()
         marks = marks_on(c, f)
+        asked = [r["state"] for r in c.execute(f"SELECT state FROM tasks t WHERE version_id = %s AND kind <> 'detail' AND {settle.LIVE}", (f["version"],))]
         compared = c.execute("SELECT 1 FROM derived_rows WHERE version_id = %s LIMIT 1", (f["version"],)).fetchone() is not None
         # How many people gave the answer that was accepted, counted the way app/settle.py counts them.
         agreed = {r["id"]: r["people"] for r in c.execute(
@@ -83,6 +84,7 @@ def form(form_id: str) -> Row:
         "counts": {k: with_people(k) for k in COUNTS},
         "details": {k: cell(settled.get(k)) for k in sorted(details)},
         "image": {"url": f"/files/{f['storage_key']}", "sha256": f["sha256"], "media_type": f["media_type"]},
+        "with_reviewer": f["votes_status"] == "needs_people" and "open" not in asked,  # nothing left for volunteers
         "marks": marks, "remarks": public(said),
         "compared": compared,  # a ward or constituency form that was read: its rows are at /forms/{id}/comparison
     }

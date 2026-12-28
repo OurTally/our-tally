@@ -20,7 +20,6 @@ load(box, async () => {
   const derived = !/A$/.test(form.form_type);
   const hidden = form.votes.length > 0 && form.votes.every((v) => v.mark === "being_checked");
   const reading = form.votes_status === "needs_people";
-  const unread = [...votes(form), ...totals(form)].some((r) => r.cell?.mark === "being_checked");
   const story = h("div");
   const changes = h("details", {}, h("summary", {}, t("form.history")),
     marksList(form.marks, (field) => rows.find((r) => r.field === field)?.label ?? fieldName(field)), story);
@@ -29,8 +28,8 @@ load(box, async () => {
     h("h1", {}, place),
     h("p", { class: "under-title" }, [title, form.station?.streams > 1 && t("station.stream_of", { n: form.station.stream, all: form.station.streams })].filter(Boolean).join(". ")),
     usable(form) && (form.compared ? h("p", {}, t("form.compared")) : h("p", { class: "state" }, formStatus(form.votes_status))),
-    reading && h("p", {}, t(unread ? "form.ai_unsure" : "form.with_reviewer")),
-    reading && unread && h("p", {}, h("a", { class: "tap", href: "/help" }, t("menu.help"))),
+    reading && h("p", {}, t(form.with_reviewer ? "form.with_reviewer" : "form.ai_unsure")),
+    reading && !form.with_reviewer && h("p", {}, h("a", { class: "tap", href: "/help" }, t("menu.help"))),
     !usable(form)
       ? h("div", { class: "message bad" }, h("p", {}, t("form.not_usable")), h("p", {}, t("form.reason", { reason: form.not_usable_reason })))
       : !form.tallied && !reading && !form.compared && message(t("form.not_counted")),

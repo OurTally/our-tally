@@ -23,7 +23,7 @@ export default {
 "form.reviewer": "decided by a reviewer",
 "form.open_file": "Open this file",
 "form.ai_unsure": "AI was not sure about every number. Volunteers are reading the rest.",
-"form.with_reviewer": "Every number is read. A reviewer must check this form before we tally it.",
+"form.with_reviewer": "A reviewer must check this form before we tally it.",
 "form.totals_differ": "The form gives this total twice, and the two do not match.",
 
 "flag.iebc_disregarded": "IEBC set this form aside. A reviewer is looking at it.",

@@ -1,7 +1,7 @@
 """Accepting what two AI models read alike, with the evidence for it."""
 from collections.abc import Mapping
 
-from app.checks import Value
+from app.checks import NOT_READ, Value
 from app.db import Conn, Row, audit
 from app.settling.base import (
     REGISTERED,
@@ -44,6 +44,9 @@ def settle_ai(c: Conn, version_id: str, generation: int, values: dict[str, Value
         if missing := [f for f in fields if f not in values and f not in settled and f not in live and f != REGISTERED]:
             raise ValueError(f"not read and not waiting for people: {missing}")
         read = {f: r["read"] for f, r in settled.items() if f in fields} | {f: x for f, x in new.items() if f in fields}
+        # A vote that volunteers typed may be the wrong one: then it must not put the numbers in doubt that AI read alike.
+        # update_form looks at the whole sum afterwards.
+        read |= {f: NOT_READ for f, r in settled.items() if f.startswith("candidate_") and r["settled_by"] == "people"}
         blank = {f for f, r in settled.items() if r["mark"] != "written"}
         if bad := [f for f in doubtful(v, fields, read, blank) if f in new]:
             raise ValueError(f"these need people: {bad}")
