@@ -72,8 +72,7 @@ def _line(parts: list[int]) -> str:
     return f'<svg class="line" viewBox="0 0 1000 1" preserveAspectRatio="none" aria-hidden="true">{drawn}</svg>'
 
 
-def candidates(result: Row, file: str) -> str:
-    """`file` is the address of all the numbers."""
+def candidates(result: Row) -> str:
     rows = ranked(result["candidates"])
     if not rows:
         return ""
@@ -84,8 +83,7 @@ def candidates(result: Row, file: str) -> str:
     top = (f'<thead><tr><th scope="col">{escape(t("home.candidate"))}</th><th scope="col">{escape(t("home.votes"))}</th><th scope="col">{escape(t("home.share"))}</th></tr></thead>'
            if counted else "")
     foot = f'<tfoot><tr><th scope="row">{escape(t("home.valid"))}</th> <td><b>{num(everyone(rows))}</b></td><td></td></tr></tfoot>' if counted else ""
-    link = f'<a class="tap" href="{escape(file)}">{escape(t("home.file"))}</a>' if counted else ""
-    return f'<div class="heading"><h2>{escape(t("home.candidates"))}</h2></div><table>{top}<tbody>{body}</tbody>{foot}</table>{link}'
+    return f'<div class="heading"><h2>{escape(t("home.candidates"))}</h2></div><table>{top}<tbody>{body}</tbody>{foot}</table>'
 
 
 def _share_of(c: Row, rows: list[Row]) -> str:

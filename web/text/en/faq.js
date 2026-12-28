@@ -35,6 +35,5 @@ export default {
 "faq.missing_1": "We do not have the form yet.",
 "faq.mistakes": "Can the tally be wrong?",
 "faq.wrong": "I found a wrong number. What can I do?",
-"faq.wrong_1": "Open the form and tap \"Report a mistake\". The votes stay in the tally while people read the form again.",
-"faq.data": "Can I download the results?"
+"faq.wrong_1": "Open the form and tap \"Report a mistake\". The votes stay in the tally while people read the form again."
 }

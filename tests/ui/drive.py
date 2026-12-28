@@ -24,7 +24,7 @@ PAGES = {
     "area-404": "/2027/president/nowhere", "station": "/station/2", "station-missing": "/station/12", "station-not-usable": "/station/8",
     "form": "/form/frm_1", "form-checking": "/form/frm_2", "form-review": "/form/frm_4", "form-not-usable": "/form/frm_8",
     "form-derived": "/form/frm_b", "form-404": "/form/none", "compare": "/compare/frm_b", "help": "/help", "review-signed-out": "/review", "names-signed-out": "/names",
-    "faq": "/faq", "leaderboard": "/leaderboard", "corrections": "/corrections",
+    "faq": "/faq", "leaderboard": "/leaderboard", "corrections": "/corrections", "downloads": "/downloads",
 }
 
 

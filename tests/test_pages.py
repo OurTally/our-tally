@@ -96,7 +96,7 @@ def test_a_candidate_without_a_number_never_has_zero_votes(votes: list[int | Non
     result = {"candidates": [person(n, v) for n, v in zip(PEOPLE, votes, strict=False)]}
     rows = who_leads.ranked(result["candidates"])
     assert who_leads.headline(rows, 4) == said
-    shown = text(f"<main>{who_leads.candidates(result, '/x.csv')}</main>")
+    shown = text(f"<main>{who_leads.candidates(result)}</main>")
     assert [" ".join(x) for x in re.findall(r"(Achieng|Barasa|Chebet) \w+ (No number on 4 forms – |[\d,]+ (?:[\d.]+% )?)", shown)] == [f"{x} " for x in beside]
     assert ("%" in who_leads.two(rows) and "<svg" in who_leads.two(rows)) == (votes[1] is not None or votes[2] is not None)
 

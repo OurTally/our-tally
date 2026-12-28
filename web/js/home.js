@@ -92,7 +92,7 @@ const table = () => candidates(now.result ? ranked(now.result.candidates) : [], 
   order = name;
   history.replaceState({ ...history.state, order }, ""); // loading the page again keeps it
   change($("#candidates"), table());
-}, (c) => look?.opened(c), `/exports/${encodeURIComponent(election.id)}.csv`);
+}, (c) => look?.opened(c));
 
 // Where the votes are: spread.js, asked for only when somebody opens a candidate, or comes near the polling stations of a ward.
 const open = new Map(history.state?.open); // the candidates a person opened, and whether they want every place

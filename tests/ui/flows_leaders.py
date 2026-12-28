@@ -58,10 +58,12 @@ def questions(_: BrowserContext, page: Page) -> None:
     page.goto(BASE + "/form/frm_1")
     page.goto(BASE + "/faq#waiting")
     expect(page.get_by_text("its votes are not in the tally yet")).to_be_visible()
-    page.locator(".foot").get_by_role("link", name="Get the data").click()
-    expect(page.get_by_role("link", name="All results (JSON)")).to_be_visible()
     page.locator(".faq > details").evaluate_all("(all) => all.forEach((d) => { d.open = true; })")
     shot(page, "questions", True)
+    page.locator(".foot").get_by_role("link", name="Downloads").click()
+    expect(page.get_by_role("link", name="All results (JSON)")).to_be_visible()
+    expect(page.locator("#csv li").first).to_be_visible()
+    shot(page, "downloads", True)
 
 
 @flow

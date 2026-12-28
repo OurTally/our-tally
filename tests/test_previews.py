@@ -39,7 +39,7 @@ from tests.ui.lead_cases import CASES, NAMES
 def test_nothing_may_be_searched_until_it_is_switched_on(site: Site, monkeypatch: pytest.MonkeyPatch) -> None:
     site.settled(A1)
     e = slug(site)
-    results = [f"/{e}/president", f"/{e}/president/tana/bura/chewele", "/faq", "/find", "/corrections"]
+    results = [f"/{e}/president", f"/{e}/president/tana/bura/chewele", "/faq", "/find", "/corrections", "/downloads"]
     hidden = ["/help", "/admin", "/review", "/names", "/leaderboard", "/elections", "/results", "/nothing", "/healthz", "/openapi.json",
               "/web/style.css", f"/{e}/president/tana/bura/chewele/example-primary-school/stream-1", f"/station/{station(site)}"]
     assert settings.search_on is False

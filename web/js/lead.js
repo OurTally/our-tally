@@ -105,7 +105,7 @@ export function areaTurnout(r) {
 
 /** `order` is most_votes or ballot_order, or nothing when the person did not choose. `choose` is called with the one they tap.
     `opened(c)` gives the row below a candidate that the person opened, or nothing. `file` is the address of all the numbers. */
-export function candidates(rows, order, choose, opened, file) {
+export function candidates(rows, order, choose, opened) {
   if (!rows.length) return [];
   const counted = rows[0].votes > 0, now = counted ? order ?? "most_votes" : "ballot_order";
   const all = sum(rows), shown = now === "most_votes" ? rows : [...rows].sort((a, b) => a.order - b.order);
@@ -119,6 +119,5 @@ export function candidates(rows, order, choose, opened, file) {
   return [
     h("div", { class: "heading" }, h("h2", {}, t("home.candidates")), counted && h("div", { class: "orders", role: "group", "aria-label": t("home.order") }, buttons)),
     h("table", {}, counted && h("thead", {}, h("tr", {}, ["home.candidate", "home.votes", "home.share"].map((name) => h("th", { scope: "col" }, t(name))))), body,
-      counted && h("tfoot", {}, h("tr", {}, h("th", { scope: "row" }, t("home.valid")), h("td", {}, h("b", {}, num(all))), h("td")))),
-    counted && h("a", { class: "tap", href: file }, t("home.file"))];
+      counted && h("tfoot", {}, h("tr", {}, h("th", { scope: "row" }, t("home.valid")), h("td", {}, h("b", {}, num(all))), h("td"))))];
 }

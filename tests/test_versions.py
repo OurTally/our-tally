@@ -34,7 +34,7 @@ def wanted(web: TestClient, page: str = "/faq") -> list[str]:
 
 
 def test_all_files_of_a_page_have_one_version_and_are_kept(web: TestClient, files: Path) -> None:
-    for page in ("/faq", "/find", "/help", "/review", "/admin", "/leaderboard", "/corrections", "/names"):
+    for page in ("/faq", "/find", "/help", "/review", "/admin", "/leaderboard", "/corrections", "/downloads", "/names"):
         asked = wanted(web, page)
         assert len({a.split("/")[2] for a in asked}) == 1 and asked[0].split("/")[2] == site.version(), page
         for path in asked:

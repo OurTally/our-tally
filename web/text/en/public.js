@@ -16,7 +16,7 @@ export default {
 
 "foot.who": "{site} is run by volunteers. It is not official and not linked to IEBC, any party or any media house. Only IEBC announces results.",
 "foot.corrections": "Corrections",
-"foot.data": "Get the data",
+"foot.data": "Downloads",
 "foot.reviewers": "Reviewers",
 
 "title.station": "Polling station",
@@ -133,7 +133,6 @@ export default {
 "home.votes": "Votes",
 "home.share": "Share",
 "home.valid": "Valid votes",
-"home.file": "Download every form's numbers (CSV)",
 "home.most_votes": "Most votes",
 "home.ballot_order": "Ballot order",
 "home.order": "Order",
@@ -172,6 +171,8 @@ export default {
 "photo.new_page": "Open it in a new page",
 
 "how.csv": "{name} (CSV)",
+"downloads.forms": "The numbers from every form",
+"downloads.computers": "For developers",
 
 "number.million": "{n} million",
 "number.about": "about {n}",

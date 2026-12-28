@@ -14,7 +14,7 @@ def same_menu_everywhere(_: BrowserContext, page: Page) -> None:
         for nav in page.locator("header nav").all():
             menu.append(nav.locator("a").evaluate_all("(all) => all.map((a) => [a.textContent, a.getAttribute('href')])"))
             assert nav.locator("[aria-current]").all_text_contents() == ([now] if now else []), at
-        expect(page.locator(".foot .links a")).to_have_text(["FAQ", "Corrections", "Get the data", "Reviewers"])
+        expect(page.locator(".foot .links a")).to_have_text(["FAQ", "Corrections", "Downloads", "Reviewers"])
         assert page.locator("a.brand").get_attribute("href") == "/"
     assert all(entries == menu[0] for entries in menu), menu
     for _name, href in menu[0]:
@@ -46,7 +46,7 @@ def choose_down_to_a_place(_: BrowserContext, page: Page) -> None:
     expect(page.get_by_role("heading", name="Choose a county")).to_be_visible()
     page.goto(BASE + "/find?election=draft-28")
     expect(page.get_by_role("heading", name="Choose a county")).to_be_visible()
-    page.goto(BASE + "/faq#data")
+    page.goto(BASE + "/downloads")
     expect(page.locator("#csv li").first).to_be_visible()
     expect(page.get_by_text("Draft")).to_have_count(0)
 

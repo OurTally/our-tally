@@ -39,7 +39,7 @@ TITLES = {  # pages for everyone have words of their own in web/text/en/search.j
     "station": "title.station", "form": "title.form", "compare": "title.compare", "review": "foot.reviewers", "admin": "title.admin",
     "leaderboard": "leaders.title", "names": "names.title", "missing": "missing.title", "home": "home.title",
 }
-SEARCHED = ("faq", "find", "corrections")  # with the results pages, all that search engines may show
+SEARCHED = ("faq", "find", "corrections", "downloads")  # with the results pages, all that search engines may show
 NOW = {"home": "/", "station": "/find", "form": "/find", "compare": "/find"}  # the menu entry each page belongs to
 
 
@@ -137,6 +137,11 @@ def faq(request: Request) -> Response:
 @router.get("/corrections")
 def corrections(request: Request) -> Response:
     return show(request, "corrections")
+
+
+@router.get("/downloads")
+def downloads(request: Request) -> Response:
+    return show(request, "downloads")
 
 
 @router.get("/leaderboard")
