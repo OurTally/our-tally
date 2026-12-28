@@ -1,4 +1,4 @@
-"""A number that is still being checked is shown nowhere and cannot be worked out."""
+"""A number that is still being checked is shown nowhere. The others on its form are."""
 # ruff: noqa: F401, F811 - fixtures are imported by name
 import csv
 import json
@@ -64,7 +64,7 @@ def numbers_in(*replies: Any) -> set[int]:
 
 @pytest.mark.parametrize("hidden", ["candidate_1", "candidate_2", "total", "valid"])
 @pytest.mark.parametrize("how", ["no answer yet", "asked again"])
-def test_a_hidden_number_cannot_be_worked_out(site: Site, hidden: str, how: str) -> None:
+def test_only_the_number_in_doubt_is_hidden(site: Site, hidden: str, how: str) -> None:
     truth = {"candidate_1": 7001, "candidate_2": 90002, "total": 97003, "valid": 97003}
     sql("UPDATE stations SET registered_voters = 500000 WHERE election_id = %s", site.id)
     v = site.settled(votes=(7001, 90002))
@@ -80,11 +80,11 @@ def test_a_hidden_number_cannot_be_worked_out(site: Site, hidden: str, how: str)
                        get(f"/audit?after={seq}&limit=2000"), get(f"/results?election={site.id}&seat={site.seat()}"),
                        get(f"/places?election={site.id}"), get(f"/stations?election={site.id}&office=president"),
                        get(f"/elections/{site.id}/areas?office=president"))
-    votes = truth[hidden]
-    assert not [(a, b) for a in shown for b in shown | {0} if votes in (a - b, a + b)]
-    assert not shown & set(truth.values())
+    same = [f for f in truth if truth[f] == truth[hidden]]  # the total is on the form twice
+    assert (truth[hidden] in shown) is (len(same) > 1)
     page = site.form(v)
-    assert {x["mark"] for x in [*page["votes"], page["total_valid_votes"], page["counts"]["valid"]]} == {"being_checked"}
+    cells = {x["candidate"]: x for x in page["votes"]} | {"total": page["total_valid_votes"], "valid": page["counts"]["valid"]}
+    assert {f: x.get("value", x["mark"]) for f, x in cells.items()} == truth | {hidden: "being_checked"}
     assert page["counts"]["rejected"]["value"] == 3 and get(page["image"]["url"]).status_code == 200
 
 

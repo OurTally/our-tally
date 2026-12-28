@@ -100,9 +100,6 @@ def check_row(where, row, seat, registered):
         elif (x["mark"] == "written") != (type(x["value"]) is int and x["value"] >= 0):
             problem(f"{where}: {field} is marked {x['mark']!r} but has the value {x['value']!r}. Blank is never zero.")
     names = [k["candidate"] for k in seat["candidates"]]
-    adding_up = {x["mark"] == "being_checked" for f, x in fields.items() if f in names or f in ("total", "valid")}
-    if len(adding_up) == 2:
-        problem(f"{where}: some votes are published while others are being checked, so those could be worked out.")
     done = all(fields.get(f, {"mark": "being_checked"})["mark"] != "being_checked" for f in names)
     held = "over_register" in row["flags"] and not row["approved_by_reviewer"]
     if row["tallied"] != (row["votes_status"] in SETTLED and done and not held):

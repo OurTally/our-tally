@@ -92,7 +92,7 @@ def test_the_stored_set_can_be_checked_through_the_api(site: Site, tmp_path: Pat
     done = subprocess.run([sys.executable, "-E", "-s", "verify/verify.py", str(tmp_path)], capture_output=True, text=True, check=False)
     assert done.returncode == 0, done.stdout
     rows = (tmp_path / mine["snapshot"] / "stations/president.jsonl").read_text()
-    assert '"value": 44' not in rows and '"value": 77' not in rows and '"value": 45' in rows
+    assert '"value": 33' not in rows and '"value": 44' in rows and '"value": 45' in rows  # only the 33 is in doubt
     for bad in (f"results/{site.id}/../x.json", f"results/{site.id}/x/manifest.json", "results/latest.json"):
         assert site.web.get(f"/files/{bad}").status_code == 404
 

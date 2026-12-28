@@ -174,7 +174,7 @@ Speed (db/schema/9_pace.sql, app/workers/pace.py, settings in README.md): `start
 
 ## Public numbers
 The rules are in `app/shown.py`, for every reply, download and stored set.
-- **Hidden:** a number is shown only if it has a `field_results` row; otherwise `{"mark": "being_checked"}`. The candidates, `total` and `valid` add up to each other, so on a form that is not counted they are hidden together while any of them has no row yet or a live task. Any other number on such a form is hidden while it has a live task itself, or the whole form has. The photo always stays visible. With `under_review` true a number on a counted form stays shown and counted.
+- **Hidden:** a number is shown only if it has a `field_results` row; otherwise `{"mark": "being_checked"}`. On a form that is not counted, a number is also hidden while it has a live task itself, or the whole form has. All other numbers are shown as soon as they are known, even when the sums then give the hidden one away (owner's decision, 28 Dec 2026). The photo always stays visible. With `under_review` true a number on a counted form stays shown and counted.
 - **Flags:** `total_left_blank` and `differs_from_register` name one box, so they are hidden with the numbers. All other flags stay, because people must see why a form is not in the tally.
 - **Our rules:** every stored set names the hash of each file listed in `app/rule_files.py`. A new file that decides what counts must be added there; tests/test_rule_files.py checks it.
 - **Change log:** `published()` hides the text of a row that holds a hidden number, and its `salt`. Both come back when the number is final.

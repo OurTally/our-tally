@@ -156,7 +156,6 @@ export default {
 "home.in_county": "Constituencies in {name}",
 "home.in_constituency": "Wards in {name}",
 "home.votes_where": "Polling stations in {name}",
-"home.help_waiting": {"one": "1 form is waiting. Read one number and type it.", "other": "{text} forms are waiting. Read one number and type it."},
 "home.start": "Start",
 
 "station.stream_of": "Stream {n} of {all}",

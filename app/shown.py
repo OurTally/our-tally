@@ -20,18 +20,18 @@ COUNTED = """coalesce(v.votes_status IN ('ai_agreed', 'people_confirmed', 'under
 # The numbers that add up to each other: with all but one of them, anyone can work out the last. The other counts are in
 # no sum (see app/checks.py). Needs `r` (field_results).
 VOTES = "(starts_with(r.field, 'candidate_') OR r.field IN ('total', 'valid'))"
-# True while any of them is being checked on a form that is not counted: then all of them are hidden. A counted form
-# that was marked as wrong keeps showing the numbers that are counted.
+# True while any of them is being checked on a form that is not counted. Then no reason or remark about the form is shown.
 HIDDEN = f"""(NOT {COUNTED} AND (
     (SELECT count(*) FROM field_results r WHERE r.version_id = v.id AND {VOTES})
       < 2 + (SELECT count(*) FROM candidates WHERE seat_id = f.seat_id)
     OR EXISTS (SELECT 1 FROM tasks r WHERE r.version_id = v.id AND r.state IN ('open', 'reviewer') AND r.reason <> 'known'
       AND (r.kind = 'whole_form' OR {VOTES}))))"""
-# On a form that is not counted, any other number is hidden too while someone is being asked about it. Needs `r`
-# (field_results) and the columns `votes_hidden` and `counted`.
-FIELD_HIDDEN = f"""((votes_hidden AND {VOTES}) OR (NOT counted AND EXISTS (SELECT 1 FROM tasks t
+# On a form that is not counted, a number is hidden while someone is being asked about it. The others are shown, also when
+# the sums then give it away: the owner decided so, and the photo beside them shows it anyway. A counted form that was marked
+# as wrong keeps showing the numbers that are counted. Needs `r` (field_results) and the column `counted`.
+FIELD_HIDDEN = """(NOT counted AND EXISTS (SELECT 1 FROM tasks t
     WHERE t.version_id = r.version_id AND t.state IN ('open', 'reviewer') AND t.reason <> 'known'
-      AND (t.kind = 'whole_form' OR t.field = r.field))))"""
+      AND (t.kind = 'whole_form' OR t.field = r.field)))"""
 # Two flags name one box and say what is in it, so they wait until every number of the form can be shown. The others stay,
 # because people must see why a form is not in the tally. A form that adds up other forms always keeps its flags.
 FLAGS = f"""CASE WHEN f.station_id IS NOT NULL AND NOT {COUNTED} AND (
@@ -61,7 +61,7 @@ SLOTS = f"""place AS (
   slot AS (
     SELECT s.id AS seat_id, p.id AS station_id, p.registered_voters, f.id AS form_id, v.id AS version_id,
       v.votes_status, {COUNTED} AS counted, 'over_register' = ANY(v.flags) AS over_register,
-      {HIDDEN} AS votes_hidden, {STATE} AS state, p.inside
+      {STATE} AS state, p.inside
     FROM place p CROSS JOIN LATERAL unnest(p.inside) a (id) JOIN seats s ON s.area_id = a.id AND {OPEN_SEAT}
     LEFT JOIN forms f ON f.seat_id = s.id AND f.station_id = p.id
     LEFT JOIN form_versions v ON v.id = f.current_version_id
@@ -203,11 +203,10 @@ def cell(result: Row | None) -> Row:
 
 
 def results_of(c: Conn, versions: list[str]) -> dict[str, dict[str, Row]]:
-    """The numbers of each version that may be shown. Any field that is not here is still being checked, or would give
-    away one that is."""
+    """The numbers of each version that may be shown. Any field that is not here is still being checked."""
     found: dict[str, dict[str, Row]] = {v: {} for v in versions}
     for r in c.execute(
-        f"""WITH shown AS MATERIALIZED (SELECT v.id, {HIDDEN} AS votes_hidden, {COUNTED} AS counted FROM form_versions v
+        f"""WITH shown AS MATERIALIZED (SELECT v.id, {COUNTED} AS counted FROM form_versions v
               LEFT JOIN forms f ON f.id = v.form_id WHERE v.id = ANY(%s))
             SELECT r.* FROM shown JOIN field_results r ON r.version_id = shown.id AND NOT {FIELD_HIDDEN}""",
         (versions,)):

@@ -58,16 +58,12 @@ class Moment:
         return votes + (r["rejected"]["value"] or 0) <= f["registered_voters"] or r["total"]["settled_by"] == "reviewer"
 
     def public(self, version: str) -> dict[str, Row]:
-        """The numbers everyone may see. Votes and their totals add up to each other, so on a form that is not counted all
-        of them are hidden while one is being checked: otherwise anyone could work it out. Any other number there is hidden
-        while someone is asked about it."""
+        """The numbers everyone may see. On a form that is not counted, a number is hidden while someone is asked about it."""
         if version not in self.shown:
-            summed, r = {*self.votes, "total", "valid"}, self.results[version]
+            r = self.results[version]
             form = next((f for f in self.a_forms if f["current_version_id"] == version), None)
             asked = {t["field"] for t in self.live if t["version_id"] == version}
             hide = set(r) & asked if "whole_form" not in asked else set(r)
-            if hide & summed or not summed <= set(r):
-                hide |= summed
             if form and self.counted(form):
                 hide = set()
             self.shown[version] = {x: v for x, v in r.items() if x not in hide}

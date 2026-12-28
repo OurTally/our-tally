@@ -18,10 +18,8 @@ load(box, async () => {
   const title = t("form.title", { type: form.form_type, seat: officeName(form.seat) });
   const label = t("form.photo_of", { type: form.form_type, place });
   const derived = !/A$/.test(form.form_type);
-  // While any vote on an uncounted form is being checked, the API sends none of them, so nobody can work it out.
   const hidden = form.votes.length > 0 && form.votes.every((v) => v.mark === "being_checked");
-  const reading = hidden && form.votes_status === "needs_people";
-  const read = reading ? "form.ai_unsure" : form.votes_status === "people_confirmed" && "form.confirmed_all";
+  const reading = form.votes_status === "needs_people";
   const story = h("div");
   const changes = h("details", {}, h("summary", {}, t("form.history")),
     marksList(form.marks, (field) => rows.find((r) => r.field === field)?.label ?? fieldName(field)), story);
@@ -30,7 +28,7 @@ load(box, async () => {
     h("h1", {}, place),
     h("p", { class: "under-title" }, [title, form.station?.streams > 1 && t("station.stream_of", { n: form.station.stream, all: form.station.streams })].filter(Boolean).join(". ")),
     usable(form) && (form.compared ? h("p", {}, t("form.compared")) : h("p", { class: "state" }, formStatus(form.votes_status))),
-    read && h("p", {}, t(read)),
+    reading && h("p", {}, t("form.ai_unsure")),
     reading && h("p", {}, h("a", { class: "tap", href: "/help" }, t("menu.help"))),
     !usable(form)
       ? h("div", { class: "message bad" }, h("p", {}, t("form.not_usable")), h("p", {}, t("form.reason", { reason: form.not_usable_reason })))

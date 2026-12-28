@@ -42,7 +42,8 @@ def test_partly_settled_forms_are_not_added_up(site: Site) -> None:
     people(v, "candidate_1", val(40))
     r = site.results()
     assert r["tallied"] == 0 and r["candidates"][0]["people_confirmed"] is None
-    assert site.form(v)["votes"][0] == {"candidate": "candidate_1", "name": "Person 1", "party": "P1", "mark": "being_checked"}
+    one, two = site.form(v)["votes"]
+    assert (one["value"], two["mark"]) == (40, "being_checked") and "value" not in two
 
 
 def test_blank_is_never_zero_and_totals_are_split(site: Site) -> None:

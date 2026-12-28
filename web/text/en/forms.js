@@ -22,8 +22,7 @@ export default {
 "form.see_numbers": {"one": "See 1 number", "other": "See {n} numbers"},
 "form.reviewer": "decided by a reviewer",
 "form.open_file": "Open this file",
-"form.confirmed_all": "Confirmed by volunteers.",
-"form.ai_unsure": "AI was not sure about this form. Volunteers are reading it.",
+"form.ai_unsure": "AI was not sure about every number. Volunteers are reading the rest.",
 "form.totals_differ": "The form gives this total twice, and the two do not match.",
 
 "flag.iebc_disregarded": "IEBC set this form aside. A reviewer is looking at it.",

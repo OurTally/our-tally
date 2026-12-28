@@ -1,6 +1,6 @@
 // One page for every level: Kenya, a county, a constituency or a ward. It opens where the seat is voted for.
 import { $, api, ApiError, bar, clockGap, h, list, load, message, named, officeName, query, resultsPage, show, t } from "./common.js";
-import { areaTurnout, candidates, inWords, lead, progress, ranked } from "./lead.js";
+import { areaTurnout, candidates, lead, progress, ranked } from "./lead.js";
 import { store } from "./store.js";
 import { rowsBefore, samePlace } from "./back.js";
 import { change, inPlace, keepUp, quiet } from "./live.js";
@@ -81,7 +81,6 @@ const finished = () => election.status === "closed" || (forms().tallied > 0 && f
 
 function results() {
   const { elections, offices, path, result } = now, rows = result ? ranked(result.candidates) : [], far = forms();
-  $("#waiting").textContent = far.waiting ? t("home.help_waiting", { n: far.waiting, text: inWords(far.waiting) }) : t("home.help_about");
   return [trail(path),
     result && h("h1", { class: "hide-text" }, `${officeName(office)}, ${path.at(-1)?.name ?? t("home.kenya")}`), // the headline is no title: it changes
     h("section", { class: "wrap lead", "data-nosnippet": Boolean(result) }, h("div", { class: "which" }, h("p", {}, election.name), choice(offices, path)),
