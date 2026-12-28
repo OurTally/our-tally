@@ -27,10 +27,11 @@ def wait_for(check: Callable[[], bool], seconds: int = 30) -> bool:
 
 
 def test_the_worker_runs_jobs_and_stops_cleanly() -> None:
-    with tx() as c:  # nothing left to publish for the elections of other tests
-        c.execute("UPDATE elections SET status = 'closed' WHERE status = 'open'")
+    place = Place(["Ann One"])
+    with tx() as c:  # a closed election is still published once more, and hundreds would keep the only place busy
+        c.execute("UPDATE elections SET status = 'draft' WHERE id <> %s", (place.election,))
         c.execute("UPDATE procrastinate_jobs SET status = 'cancelled' WHERE status = 'todo'")
-    version = Place(["Ann One"]).version(data=b"\xff\xd8\xff" + uuid.uuid4().bytes)
+    version = place.version(data=b"\xff\xd8\xff" + uuid.uuid4().bytes)
     with tx() as c:
         enqueue(c, "preprocess", version, 1)
     worker = subprocess.Popen([sys.executable, "-m", "app.workers.run", "preprocess", "--jobs", "1"])
