@@ -10,7 +10,7 @@ import { addText } from "./text.js";
 addText(ADMIN);
 
 const box = $("#admin");
-const SETTINGS = [["answers_needed.normal", 2, 9], ["answers_needed.close_or_disputed", 2, 9], ["max_answers", 2, 25], ["reviewers_needed.normal", 1, 5],
+const SETTINGS = [["answers_needed.normal", 1, 9], ["answers_needed.close_or_disputed", 2, 9], ["max_answers", 2, 25], ["reviewers_needed.normal", 1, 5],
   ["reviewers_needed.close_or_disputed", 1, 5], ["new_helper_known_items", 1, 20], ["flags_needed", 2, 9]];
 const sum = (rows, name) => rows.reduce((total, row) => total + row[name], 0);
 const post = (path, body, method = "POST") => api(path, { method, body });

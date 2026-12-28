@@ -148,7 +148,7 @@ def test_lists_show_how_far_each_station_is(site: Site) -> None:
     assert site.results()["confirmed"] == 0  # nobody checked the votes
     needed = sql("SELECT answers_needed AS n FROM tasks WHERE version_id = %s", done)[0]["n"]
     form = site.form(done)
-    assert form["counts"]["rejected"]["people"] == needed >= 3 and form["votes"][0]["people"] is None
+    assert form["counts"]["rejected"]["people"] == needed >= 1 and form["votes"][0]["people"] is None
     with tx() as c:
         settle.open_task(c, done, "whole_form", "whole_form", "audit")
     decide(done, "whole_form", figures(45, 55, 100, 100, 500, 3, 0, 0))

@@ -1,7 +1,7 @@
 """Elections whose votes the AI agreed on, for the tests of app/sampling.py."""
 import hashlib
 
-from settle_kit import Place, n, one, people, settle_ai, tasks, votes
+from settle_kit import Place, n, one, people, read_by, settle_ai, tasks, version, votes
 
 from app import sampling
 from app.db import Row, tx
@@ -26,6 +26,13 @@ class Election(Place):
 
     def ask(self) -> int:
         return sampling.ask_people(self.election)
+
+    def trouble(self, *fields: str) -> None:
+        """One reading of every counted form saw something else in these fields."""
+        with tx() as c:
+            for v in self.versions:
+                if version(v)["votes_status"] == "ai_agreed":
+                    read_by(c, v, 1, "b", {f: n(999) for f in fields}, picture="original")
 
     def ranked(self) -> list[str]:
         """The versions in the random order, worked out again as anyone can once the seed is public."""

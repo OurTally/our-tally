@@ -11,7 +11,7 @@ import pytest
 from fastapi.testclient import TestClient
 from seat_kit import open_seats
 
-from app import known, settle, storage, tasks
+from app import known, practice, settle, storage
 from app.auth import cookie_sha
 from app.config import settings
 from app.db import Row, tx
@@ -31,7 +31,9 @@ DEFAULTS = {"answers_needed": '{"normal": 3, "close_or_disputed": 5}', "max_answ
 
 @pytest.fixture(autouse=True)
 def clean(monkeypatch: pytest.MonkeyPatch) -> Iterator[None]:
-    monkeypatch.setattr(tasks, "KNOWN_SHARE", 0.0)
+    # All 5 practice questions first, so that a test knows what comes next. tests/test_practice.py hides them, as the app does.
+    monkeypatch.setattr(practice, "needed", lambda c, helper, wrong: 5)
+    monkeypatch.setattr(practice, "due", lambda c, helper, real: practice.left(c, helper))
     monkeypatch.setattr(settings, "site_url", SITE)
     sql("UPDATE tasks SET state = 'cancelled' WHERE state IN ('open', 'reviewer')")
     sql("UPDATE claims SET state = 'expired' WHERE state = 'active'")
@@ -162,7 +164,7 @@ def report(v: str, task: str, problem: str, field: str, note: str = "") -> None:
     sql("UPDATE tasks SET ai_look = 'done' WHERE id = %s", task)
 
 
-VALUES = {"candidate_1": 0, "candidate_2": 230, "total": 230, "registered": 500, "rejected": 4, "objected": 0, "disputed": 0, "valid": 230}
+VALUES = {"candidate_1": 30, "candidate_2": 200, "total": 230, "registered": 500, "rejected": 4, "objected": 0, "disputed": 0, "valid": 230}
 
 
 def settled_form(by: str = "ai") -> str:

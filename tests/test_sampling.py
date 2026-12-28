@@ -3,9 +3,25 @@ import hashlib
 import json
 
 from sampling_kit import CHECKED, VOTE_FIELDS, Election, confirm
-from settle_kit import BLANK, ask, cells, n, one, people, report, reviewer, settle_ai, tally, tasks, version, votes
+from settle_kit import (
+    BLANK,
+    ask,
+    cells,
+    n,
+    one,
+    people,
+    read_by,
+    report,
+    reviewer,
+    settle_ai,
+    tally,
+    tasks,
+    version,
+    votes,
+)
 
 from app import handout, sampling, settle
+from app.checks import Value
 from app.db import tx
 from app.shown import CONFIRMED
 
@@ -29,6 +45,19 @@ def test_the_sample_comes_first_and_can_be_proved_later() -> None:
         assert one(c, "SELECT count(*) AS n FROM audit_log WHERE detail->>'seed' = %s", seed)["n"] == 1
 
 
+def test_only_numbers_that_gave_ai_trouble_are_asked_about() -> None:
+    """Volunteers have minutes. A number that every reading saw alike is not worth one of them."""
+    e = Election(3, forms=0, counted=2)
+    assert e.ask() == 0
+    with tx() as c:
+        read_by(c, e.versions[1], 1, "b", votes() | {"candidate_1": n(66), "disputed": n(1)}, picture="original")
+        read_by(c, e.versions[0], 1, "b", votes() | {"total": Value("?", None, "unreadable")}, picture="original")
+    assert e.ask() == 2
+    assert [set(tasks(v)) for v in e.versions] == [{"total"}, {"candidate_1"}, set()]
+    people(e.versions[1], "candidate_1", n(60))
+    assert e.ask() == 0, "a number that people settled is not asked about again"
+
+
 def test_never_more_open_than_the_setting_allows() -> None:
     e = Election(5, forms=5, room=2 * VOTE_FIELDS + 3)
     assert [e.ask(), e.ask()] == [2 * VOTE_FIELDS, 0]
@@ -49,9 +78,11 @@ def test_a_limit_below_one_form_opens_one_form_at_a_time() -> None:
 def test_close_races_come_before_the_rest() -> None:
     """The gap is 20 votes at each station with 200 voters. Three stations are missing, or not."""
     close = Election(4, forms=0, counted=1)
+    close.trouble("candidate_1")
     close.ask()
     assert close.asked() == {close.versions[0]: {4}}
     clear = Election(3, forms=0, candidate_1=100, candidate_2=0)
+    clear.trouble("candidate_1")
     clear.ask()
     assert clear.asked() == {v: {4} for v in clear.versions}, "300 votes ahead, but 600 voters are not checked"
     for v in clear.versions[:2]:
@@ -68,6 +99,7 @@ def test_forms_whose_total_includes_the_rejected_votes_come_first() -> None:
     with tx() as c:
         for v in e.versions:
             assert settle_ai(c, v, 1, votes(**({"total": n(103), "valid": n(103)} if v == last else {})))
+    e.trouble("total")
     e.ask()
     assert e.asked() == {last: {2}}
 
@@ -80,6 +112,7 @@ def test_a_race_with_one_candidate_is_never_close() -> None:
         c.execute("ALTER TABLE candidates ENABLE TRIGGER USER")
         good = {f: x for f, x in votes(candidate_1=n(100)).items() if f != "candidate_2"}
         assert settle_ai(c, e.versions[0], 1, good)
+    e.trouble("candidate_1")
     e.ask()
     assert e.asked() == {e.versions[0]: {5}}
 

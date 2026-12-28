@@ -103,6 +103,8 @@ class Stack:
             c.execute(f'CREATE DATABASE "{NAME}"')
         self.empty_bucket()
         self.run("-m", "app.setup")
+        with self.db(write=True) as c:  # people must also be able to disagree here
+            c.execute("""UPDATE settings SET value = '{"normal": 3, "close_or_disputed": 5}' WHERE key = 'answers_needed'""")
         self.accounts = json.loads(self.run("-c", ACCOUNTS))
         self.begin("api", "uvicorn", "tests.e2e.api:app", "--host", "127.0.0.1", "--port", str(PORT), "--proxy-headers",
                    "--forwarded-allow-ips", "*", "--no-access-log")
@@ -116,9 +118,10 @@ class Stack:
             return False
 
     def spot_checks(self, most: int) -> None:
-        """What the workers do every five minutes: ask people about numbers that nobody doubts."""
+        """What the workers do every five minutes, when an admin ordered a random sample of numbers that nobody doubts."""
         with self.db(write=True) as c:
             c.execute("UPDATE settings SET value = to_jsonb(%s::int) WHERE key = 'checks_open'", (most,))
+            c.execute("UPDATE sampling SET forms = 500")
         self.run("-c", "from app.sampling import check_counted_forms; check_counted_forms(0)")
 
     def ten_minutes_pass(self) -> int:

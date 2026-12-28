@@ -23,7 +23,7 @@ CREATE TABLE tasks (
   id text PRIMARY KEY DEFAULT new_id('tsk'), version_id text NOT NULL REFERENCES form_versions,
   kind text NOT NULL CHECK (kind IN ('number', 'station', 'whole_form', 'detail')), field text NOT NULL,
   reason text NOT NULL CHECK (reason IN ('doubt', 'report', 'audit', 'derived_mismatch', 'known')),
-  priority int NOT NULL, answers_needed int NOT NULL CHECK (answers_needed >= 2), max_answers int NOT NULL CHECK (max_answers >= answers_needed),
+  priority int NOT NULL, answers_needed int NOT NULL CHECK (answers_needed >= 1), max_answers int NOT NULL CHECK (max_answers >= answers_needed),
   state task_state NOT NULL DEFAULT 'open', known_answer jsonb,
   result jsonb CHECK (result IS NULL OR good_values(result)),
   disputed boolean NOT NULL DEFAULT false,                  -- a mark or a B form is behind it: needs the higher X and more reviewers

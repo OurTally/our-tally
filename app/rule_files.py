@@ -18,7 +18,7 @@ RULES = (
     "app/workers/station_table.py", "app/workers/border.py", "app/workers/lines.py",
     "app/workers/officer_remarks.py",
     # Who is asked, which answers count, and when enough people agree.
-    "app/tasks.py", "app/handout.py", "app/answers.py", "app/flags.py", "app/known.py", "app/sampling.py", "app/abuse.py",
+    "app/tasks.py", "app/handout.py", "app/answers.py", "app/flags.py", "app/known.py", "app/practice.py", "app/sampling.py", "app/abuse.py",
     "app/sessions.py", "app/suspend.py", "app/own_work.py", "app/routes/helpers.py", "app/routes/reviews.py",
     "app/routes/corrections.py", "app/routes/reports.py", "app/routes/admin*.py", "app/upkeep.py",
     # Accepting numbers, the checks they must pass, and the tables that refuse anything else.

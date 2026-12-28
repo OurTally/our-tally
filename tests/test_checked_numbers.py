@@ -50,7 +50,7 @@ def test_numbers_read_by_two_staff_let_the_first_volunteers_in() -> None:
 def test_a_form_that_was_never_settled_can_be_used() -> None:
     v = form()
     sql("""UPDATE form_versions SET prep = prep || '{"gate": true}' WHERE id = %s""", v)
-    load(f"{close(v)},candidate_1,7,written,{staff()},{staff()}")
+    load(f"{close(v)},candidate_1,70,written,{staff()},{staff()}")
     assert make()[v] == {"candidate_1"}
 
 
@@ -97,6 +97,6 @@ def test_a_loaded_number_cannot_be_replaced() -> None:
     v = form()
     sql("""UPDATE form_versions SET prep = prep || '{"gate": true}' WHERE id = %s""", v)
     sha = close(v)
-    load(f"{sha},candidate_1,7,written,{staff()},{staff()}")
+    load(f"{sha},candidate_1,70,written,{staff()},{staff()}")
     with pytest.raises(ValueError, match="loaded before as another number"):
         load(f"{sha},candidate_1,1,written,{staff()},{staff()}")

@@ -16,7 +16,7 @@ def test_a_retry_keeps_the_votes_of_a_counted_form() -> None:
     admin, v = Person("admin"), settled_form()
     job = failed_job(v)
     assert admin.web.post(f"/admin/jobs/{job}/retry", json=WHY).json() == {"version_id": v, "generation": 1}
-    assert (result(v, "candidate_2") or {})["value"] == 230
+    assert (result(v, "candidate_2") or {})["value"] == 200
     assert sql("SELECT queue_name::text AS q FROM procrastinate_jobs WHERE status = 'todo' AND args->>'version_id' = %s", v) == [{"q": "second_pass"}]
     assert one("SELECT actor FROM audit_log WHERE action = 'job_retried' AND detail->>'version_id' = %s", v) == "admin"
     assert admin.web.post(f"/admin/jobs/{job}/retry", json=WHY).status_code == 404
@@ -27,12 +27,12 @@ def test_numbers_of_a_suspended_volunteer_are_checked_again() -> None:
     t = ask(v)
     phones = [Phone() for _ in range(3)]
     for p in phones:
-        p.do("0")
+        p.do("30")
     assert state(t) == "agreed"
     reply = admin.web.patch(f"/admin/people/{phones[0].id}", json={"suspended": True, **WHY}).json()
     assert [(r["version_id"], r["opened"]) for r in reply["recheck"]] == [(v, True)]
     assert sql("SELECT state::text, reason FROM tasks WHERE version_id = %s AND id <> %s", v, t) == [{"state": "open", "reason": "doubt"}]
-    assert (result(v) or {})["value"] == 0  # still counted
+    assert (result(v) or {})["value"] == 30  # still counted
     assert one("SELECT votes_status::text FROM form_versions WHERE id = %s", v) == "under_review"
 
 

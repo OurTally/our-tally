@@ -1,12 +1,11 @@
 """People checking numbers: taking answers, and deciding when enough people agree. app/handout.py hands out the tasks.
 
 How an answer comes to count
-- A new helper first gets known items. Answers count only once the helper is trusted: at least
-  `new_helper_known_items` known items answered, and 90% of the last 20 right. Someone who gets one wrong keeps
-  getting known items, up to 20, instead of doing work that does not count.
-- With no known items in the database, helpers get real tasks, but nobody can become trusted, so nothing they
-  type counts. Known items must be loaded before the crowd can settle anything.
+- A new helper gets real numbers at once, with 1 to 5 known items hidden among them (app/practice.py). Their answers are
+  kept, and count from the moment they pass. After that they only get real numbers.
+- With no known items in the database nobody can pass, so nothing they type counts yet.
 - A task closes when X (`answers_needed`) trusted people, each on a different network, give the same value and mark.
+  X may be 1: then the first answer goes into the tally, unless no AI reading saw that number.
   A network has one place on a task, its first answer, however many cookies and browsers it shows us. The same browser
   on a nearby network has one place too. After that the task goes to people elsewhere.
 - Each person who goes against the largest group raises X by one. When X can no longer be reached within
@@ -23,16 +22,14 @@ from typing import Any, NoReturn
 
 from psycopg.types.json import Jsonb
 
-from app import settle
+from app import practice, settle
 from app.answers import Answer, Mark, Typed, candidate_names, label, read_answer, typed_value
 from app.db import Conn, Row, audit
 from app.errors import Problem
 
 __all__ = ["Answer", "Mark", "Typed", "candidate_names", "label", "read_answer", "typed_value"]  # used from here by the routes
 
-KNOWN_SHARE = 0.1
 KNOWN_WINDOW = 20
-TRUST_LEVEL = 0.9
 
 
 def fail(status: int, code: str, message: str) -> NoReturn:
@@ -53,10 +50,9 @@ def same(column: str) -> str:
       FROM jsonb_each({column}) e)"""
 
 
-def trusted(c: Conn, helper: Row) -> bool:
-    """Do this helper's answers count now? The number of known items needed can go up after they passed."""
-    enough = helper["known_right"] + helper["known_wrong"] >= setting(c, "new_helper_known_items")
-    return enough and helper["trusted"] and not helper["suspended"]
+def trusted(helper: Row) -> bool:
+    """Do this helper's answers count now?"""
+    return bool(helper["trusted"] and not helper["suspended"])
 
 
 def reported(c: Conn, version_id: str, cookies: list[str]) -> bool:
@@ -114,7 +110,7 @@ def take_answer(c: Conn, helper: Row, claim_id: str, body: Answer, session_id: s
     if mine["state"] in ("skipped", "flagged", "expired") or (mine["state"] == "active" and not mine["live"]):
         return "claim_expired"
     in_time = mine["state"] == "active" and current and task["state"] == "open"
-    counts = in_time and not known and trusted(c, helper) and not reported(c, task["version_id"], cookies)
+    counts = in_time and not known and trusted(helper) and not reported(c, task["version_id"], cookies)
     c.execute(
         """UPDATE claims SET state = %s, answer = %s, counts = %s, session_id = %s, network_sha = %s,
              answered_at = clock_timestamp() WHERE id = %s""",
@@ -138,7 +134,7 @@ def grade(c: Conn, helper: Row) -> None:
             ORDER BY c.answered_at DESC LIMIT {KNOWN_WINDOW}""",
         (helper["id"],),
     )]
-    passes = len(last) >= setting(c, "new_helper_known_items") and sum(last) >= TRUST_LEVEL * len(last)
+    passes = practice.passes(c, helper, sum(last), len(last) - sum(last))
     c.execute(
         """UPDATE helpers SET known_right = known_right + %s, known_wrong = known_wrong + %s, trusted = %s WHERE id = %s""",
         (int(last[0]), int(not last[0]), passes, helper["id"]),
@@ -196,8 +192,7 @@ def decide(c: Conn, task: Row, claim_id: str) -> None:
 # network, already had a turn. A task that others could still take is only waiting in a long queue, so it stays, and so does one
 # that somebody is working on now.
 STUCK = """WITH here AS (SELECT DISTINCT s.helper_id, s.network_sha, s.wide_sha, s.agent_sha FROM helper_sessions s JOIN helpers h ON h.id = s.helper_id
-    WHERE s.last_seen_at > now() - interval '6 hours' AND h.trusted AND NOT h.suspended
-    AND h.known_right + h.known_wrong >= %(known_needed)s)
+    WHERE s.last_seen_at > now() - interval '6 hours' AND h.trusted AND NOT h.suspended)
   SELECT t.id FROM tasks t JOIN form_versions v ON v.id = t.version_id LEFT JOIN forms f ON f.id = v.form_id
   WHERE t.state = 'open' AND t.reason <> 'known' AND (v.form_id IS NULL OR f.current_version_id = v.id)
   AND t.created_at < now() - interval '6 hours' AND (%(task)s::text IS NULL OR t.id = %(task)s)
@@ -209,8 +204,7 @@ STUCK = """WITH here AS (SELECT DISTINCT s.helper_id, s.network_sha, s.wide_sha,
 
 
 def stuck(c: Conn, task_id: str | None = None) -> list[str]:
-    who = {"known_needed": setting(c, "new_helper_known_items"), "task": task_id}
-    return [r["id"] for r in c.execute(STUCK, who)]
+    return [r["id"] for r in c.execute(STUCK, {"task": task_id})]
 
 
 def pass_on(c: Conn, task_id: str) -> None:

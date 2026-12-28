@@ -41,7 +41,7 @@ def check_evidence(m: Moment) -> None:
         if r["settled_by"] == "people":
             who = {(k["network_sha"], k["agent_sha"]) for k in claims[task["id"]]
                    if (k["answer"][r["field"]]["value"], k["answer"][r["field"]]["mark"]) == seen}
-            enough = len(who) >= r["answers_needed"] and len({n for n, _ in who}) >= 2
+            enough = len(who) >= r["answers_needed"] and len({n for n, _ in who}) >= min(2, r["answers_needed"])
             assert enough, f"{where}: {len(who)} people, {r['answers_needed']} needed"
         else:
             assert any(k["task_id"] == task["id"] and k["decision"] for k in m.t["cases"]), f"{where}: no reviewer"

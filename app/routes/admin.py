@@ -81,7 +81,7 @@ Few = Annotated[int, Field(ge=1, le=5)]
 
 class AnswersNeeded(BaseModel):
     model_config = ConfigDict(extra="forbid")
-    normal: X | None = None
+    normal: Annotated[int, Field(ge=1, le=9)] | None = None
     close_or_disputed: X | None = None
 
 

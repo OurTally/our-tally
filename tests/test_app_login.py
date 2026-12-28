@@ -15,7 +15,7 @@ from psycopg_pool import ConnectionPool
 from role_kit import ROLE, login
 from seat_kit import open_seats
 
-from app import auth, db, health, invitations, limits, open_file, settle, snapshots, tasks
+from app import auth, db, health, invitations, limits, open_file, practice, settle, snapshots
 from app.checks import Value
 from app.config import settings
 from app.db import Conn, Row, tx
@@ -89,7 +89,7 @@ def test_the_app_does_its_whole_job_as_this_login(login: str, monkeypatch: pytes
     request.getfixturevalue("restricted")
     monkeypatch.setattr(settings, "site_url", SITE)
     monkeypatch.setattr(open_file, "opens", lambda data, kind: True)
-    monkeypatch.setattr(tasks, "KNOWN_SHARE", 0.0)
+    monkeypatch.setattr(practice, "CHANCE", 0.0)
     for action, (_, _, seconds) in list(limits.LIMITS.items()):
         monkeypatch.setitem(limits.LIMITS, action, (100_000, 100_000, seconds))
     election = f"t-{uuid.uuid4().hex[:12]}"

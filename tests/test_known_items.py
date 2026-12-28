@@ -11,7 +11,7 @@ def test_known_items_need_independent_proof() -> None:
     items = make()
     assert only_ai not in items
     assert items[printed] == {"candidate_1", "candidate_2", "registered", "valid"}
-    assert items[reviewed] == set(VALUES)
+    assert items[reviewed] == {f for f, n in VALUES.items() if n >= 10}, "never 000 or a single digit"
     assert make() == items  # running again adds nothing twice
     sql("UPDATE tasks SET state = 'cancelled' WHERE reason = 'known' AND version_id <> ALL(%s)", [printed, reviewed])  # from other tests
     p = Phone(trusted=False)
@@ -22,11 +22,11 @@ def test_known_items_need_independent_proof() -> None:
     assert one("SELECT count(*) FROM audit_log WHERE action ILIKE '%known%' OR detail::text ILIKE '%known%'") == 0
 
 
-def test_known_items_mix_sizes() -> None:
+def test_known_items_mix_sizes_and_leave_out_the_easy_ones() -> None:
     for _ in range(3):
         settled_form("reviewer")
     make(4)
-    assert {r["n"] for r in sql("SELECT length((known_answer->field->>'value')) AS n FROM tasks WHERE reason = 'known' AND state = 'open'")} == {1, 3}
+    assert {r["n"] for r in sql("SELECT length((known_answer->field->>'value')) AS n FROM tasks WHERE reason = 'known' AND state = 'open'")} == {2, 3}
     assert one("SELECT count(*) FROM tasks WHERE reason = 'known' AND state = 'open'") == 4
 
 
@@ -56,7 +56,7 @@ def test_spot_checks_of_every_number_leave_the_known_items() -> None:
         for field in VALUES:
             ask(v, field=field, reason="audit")
     items = make()
-    assert items[forms[0]] == items[forms[1]] == {"candidate_1", "candidate_2", "registered", "rejected", "valid"}
+    assert items[forms[0]] == items[forms[1]] == {"candidate_1", "candidate_2", "registered", "valid"}
     item = Phone(trusted=False).next()  # answers to an item say nothing about the check of the same number
     assert item and one("SELECT reason FROM tasks t JOIN claims k ON k.task_id = t.id WHERE k.id = %s", item["claim_id"]) == "known"
     assert one("SELECT count(*) FROM claims k JOIN tasks t ON t.id = k.task_id WHERE t.reason = 'audit' AND t.version_id = ANY(%s)", forms) == 0

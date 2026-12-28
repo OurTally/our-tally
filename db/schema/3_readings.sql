@@ -28,7 +28,7 @@ CREATE TABLE field_results (
   under_review boolean NOT NULL DEFAULT false, settled_at timestamptz NOT NULL DEFAULT now(),
   reading_ids bigint[], task_id text,                    -- the evidence: two agreeing readings, or the task that was decided
   PRIMARY KEY (version_id, field), CHECK (mark = 'written' OR value IS NULL), CHECK (has_number(field, value, mark)),
-  CHECK (settled_by <> 'people' OR coalesce(answers_needed, 0) >= 2),
+  CHECK (settled_by <> 'people' OR coalesce(answers_needed, 0) >= 1),
   CHECK (CASE settled_by WHEN 'ai' THEN coalesce(cardinality(reading_ids), 0) = 2 ELSE task_id IS NOT NULL END));
 
 -- Decisions about a counted form that are not counted yet, because the numbers they lead to are still being checked.
@@ -38,7 +38,7 @@ CREATE TABLE proposed_results (
   value int CHECK (value >= 0), mark mark NOT NULL, settled_by settled_by NOT NULL CHECK (settled_by <> 'ai'),
   answers_needed int, task_id text NOT NULL, reason text NOT NULL, at timestamptz NOT NULL DEFAULT now(),
   PRIMARY KEY (version_id, field), CHECK (mark = 'written' OR value IS NULL), CHECK (has_number(field, value, mark)),
-  CHECK (settled_by <> 'people' OR coalesce(answers_needed, 0) >= 2));
+  CHECK (settled_by <> 'people' OR coalesce(answers_needed, 0) >= 1));
 
 CREATE TABLE corrections (
   id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY, version_id text NOT NULL REFERENCES form_versions,

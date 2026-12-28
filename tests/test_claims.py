@@ -182,7 +182,7 @@ def test_failing_known_items_ends_trust_and_discounts_open_answers() -> None:
     p.do()
     known_items(10)
     sql("UPDATE helpers SET known_right = 0 WHERE id = %s", p.id)
-    for text in ("7", "8", "7", "7", "7"):
+    for text in ("7", "8", "8", "7", "7"):
         p.do(text)
     assert not one("SELECT trusted FROM helpers WHERE id = %s", p.id)
     assert not one("SELECT counts FROM claims WHERE task_id = %s", t)

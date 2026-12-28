@@ -34,8 +34,11 @@ These are the owner's decisions. Do not change them without asking.
   reading counts. Doubt goes to stronger models, then to people.
 - **A model runs only at the company that made it** (GPT at OpenAI, Claude at
   Anthropic), never at Bedrock, Azure, Vertex or another host.
-- **X people must agree.** X is a setting, never a number in code.
+- **X people must agree.** X is a setting, never a number in code. It is 1 for a number AI had trouble with, and then a
+  reviewer looks if no AI reading saw that number. It is 5 for a number someone marked as wrong.
 - **No candidate's name on a question** to volunteers or reviewers: it could sway them. Typing a number needs no reason.
+- **Volunteers have only minutes.** Ask them where AI had trouble, never about a number that every reading saw alike.
+  Practice questions are 1 to 5 for each person, hidden among the real ones.
 - **Nobody confirms their own answer,** the owner included. Never fill in a decision for a person.
 - **The officer's remarks** are saved word for word with each form. They never settle a vote, and stay hidden while a
   number of that form is in doubt.

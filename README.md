@@ -15,7 +15,7 @@ The API is then on http://127.0.0.1:58000. Start with [CONTRACT.md](CONTRACT.md)
 
 `FIRST_PASS_MODELS` (two) and `SECOND_PASS_MODELS` in `.env` name the models. Without them, the workers use the ones in the code. Restart the workers after a change: `docker compose up -d`. A worker refuses to start with a model nobody tested, or with two first-pass models that share a host, unless that host made both.
 
-By default all three models are made by OpenAI. Two models of one maker are more likely to make the same mistake than models of two makers, and then they agree on a wrong number. So the other safeguards matter more and must never be weakened: the sums and register checks, the comparison with the ward form (B), and the random checks by people.
+By default all three models are made by OpenAI. Two models of one maker are more likely to make the same mistake than models of two makers, and then they agree on a wrong number. So the other safeguards matter more and must never be weakened: the sums and register checks, the comparison with the ward form (B), and the questions to people about every number that gave AI trouble. An admin can also order random checks of numbers that did not (`sample_forms`, 0 unless changed, for elections opened after the change). Only those can say how often two models agree on a wrong number.
 
 To add a model, first test how well it reads real forms. Then add one line for it in [app/workers/openrouter.py](app/workers/openrouter.py), with its exact release, its host and the highest price, and put it in `TESTED`. The host is the company that made the model, such as OpenAI for GPT and Anthropic for Claude, never Bedrock, Azure, Vertex or another host. An answer from any other host is refused.
 

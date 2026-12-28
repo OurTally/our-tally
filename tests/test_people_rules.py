@@ -27,15 +27,6 @@ def test_a_reporter_who_already_holds_the_task_does_not_count() -> None:
     assert one("SELECT count(*) FROM claims WHERE task_id = %s AND counts", t) == 0
 
 
-def test_raising_the_known_items_needed_applies_at_once() -> None:
-    v = form()
-    t = ask(v)
-    p = Phone()
-    sql("UPDATE settings SET value = '6' WHERE key = 'new_helper_known_items'")
-    p.do()
-    assert one("SELECT count(*) FROM claims WHERE task_id = %s AND counts", t) == 0
-
-
 def test_a_marked_form_waits_for_the_ai_but_not_for_ever() -> None:
     first, second = ask(form(), reason="report"), ask(form())  # a mark can also join a task opened for a doubt
     p = Phone()
@@ -185,26 +176,17 @@ def test_a_task_nobody_here_can_answer_goes_to_a_reviewer() -> None:
     assert state(recent) == "open"  # nobody is here: it waits for people
 
 
-def test_someone_who_fails_a_known_item_gets_more_of_them() -> None:
+def test_one_mistake_in_five_known_items_is_allowed_and_two_are_not() -> None:
     known_items(25)
-    v = form()
-    t = ask(v)
-    p = Phone(trusted=False)
-    p.do("8")
-    for _ in range(4):
-        p.do("7")
-    assert one("SELECT count(*) FROM claims WHERE task_id = %s", t) == 0
-    for _ in range(5):  # 9 of 10 are right after these
-        assert one("SELECT trusted FROM helpers WHERE id = %s", p.id) is False
-        p.do("7")
-    assert one("SELECT trusted FROM helpers WHERE id = %s", p.id) is True
-    careless = Phone(trusted=False)
-    for _ in range(20):
-        careless.do("8")
-        sql("DELETE FROM rate_limits")
-    assert one("SELECT known_wrong FROM helpers WHERE id = %s", careless.id) == 20
-    careless.do("8")  # then ordinary work, which does not count
-    assert one("SELECT count(*) FROM claims WHERE task_id = %s AND NOT counts", t) == 1
+    t = ask(form())
+    for wrong, passed in ((1, True), (2, False)):
+        p = Phone(trusted=False)
+        for n in range(5):
+            assert one("SELECT trusted FROM helpers WHERE id = %s", p.id) is False
+            p.do("8" if n < wrong else "7")
+        assert one("SELECT trusted FROM helpers WHERE id = %s", p.id) is passed
+        p.do()  # then ordinary work
+        assert one("SELECT counts FROM claims WHERE task_id = %s AND helper_id = %s", t, p.id) is passed
 
 
 def test_people_agreeing_on_what_no_ai_saw_goes_to_a_reviewer() -> None:

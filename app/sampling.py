@@ -1,7 +1,9 @@
-"""Asks people to check counted numbers that only AI has read, and works out how often the AI was wrong.
+"""Asks people to check counted numbers that gave AI trouble: one of its readings said something else. Volunteers have only
+minutes, so a number that AI read the same way every time is not asked about. Close races come first; doubts and marks
+come before all of these. Votes stay counted meanwhile.
 
-Order: a random sample, then close races, then the rest; always after doubts and marks. Votes stay counted meanwhile.
-The sample cannot be predicted, and can be proved later. Every station has a rank in every office:
+An admin can also order a random sample (`sample_forms`, normally 0), which asks about every number on its forms and works
+out how often the AI was wrong. The sample cannot be predicted, and can be proved later. Every station has a rank in every office:
     sha256("{seed} {office} {station code}")
 and the stations with the lowest ranks are the sample. The hash of the seed, sha256(seed), and the size of the sample go
 into the public log before any form is read. The seed itself follows when the election is closed.
@@ -40,12 +42,17 @@ TO_ASK = f"""WITH {PLACE},
   only_ai AS MATERIALIZED (  -- counted numbers to check that no person has settled
     SELECT r.version_id, array_agg(r.field) AS fields FROM field_results r JOIN form_versions v ON v.id = r.version_id
     WHERE v.votes_status = ANY(%(counted)s) AND r.settled_by = 'ai' AND {IS_CHECKED} GROUP BY 1),
+  trouble AS MATERIALIZED (  -- of those, the numbers that one of the readings saw differently
+    SELECT r.version_id, array_agg(DISTINCT r.field) AS fields FROM only_ai a JOIN field_results r USING (version_id)
+    JOIN readings g ON g.version_id = r.version_id JOIN reading_values s ON s.reading_id = g.id AND s.field = r.field
+    WHERE r.field = ANY(a.fields) AND s.value IS DISTINCT FROM r.value GROUP BY 1),
   asked AS MATERIALIZED (SELECT t.version_id, array_agg(t.field) AS fields FROM tasks t WHERE {LIVE} GROUP BY 1),
   slot AS MATERIALIZED (
-    SELECT p.*, a.fields AS only_ai, coalesce(v.votes_status = ANY(%(counted)s), false) AS counted,
-      coalesce(v.votes_status = 'people_confirmed', false) AND a.version_id IS NULL AS checked,
+    SELECT p.*, CASE WHEN p.rank <= %(forms)s THEN a.fields ELSE t.fields END AS to_check, coalesce(v.votes_status = ANY(%(counted)s), false) AS counted,
+      coalesce(v.votes_status = ANY(%(counted)s), false) AND CASE WHEN p.rank <= %(forms)s THEN a.fields ELSE t.fields END IS NULL AS checked,
       coalesce('total_includes_rejected' = ANY(v.flags), false) AS wrong_total
-    FROM place p LEFT JOIN form_versions v ON v.id = p.version_id LEFT JOIN only_ai a ON a.version_id = v.id),
+    FROM place p LEFT JOIN form_versions v ON v.id = p.version_id LEFT JOIN only_ai a ON a.version_id = v.id
+    LEFT JOIN trouble t ON t.version_id = v.id),
   votes AS (SELECT slot.seat_id, r.field, sum(r.value) AS votes FROM slot JOIN field_results r USING (version_id)
     WHERE slot.counted AND starts_with(r.field, 'candidate_') GROUP BY 1, 2),
   gap AS (SELECT seat_id, max(votes) FILTER (WHERE n = 1) - max(votes) FILTER (WHERE n = 2) AS gap
@@ -53,9 +60,9 @@ TO_ASK = f"""WITH {PLACE},
   waiting AS (SELECT seat_id, sum(voters) FILTER (WHERE NOT checked) AS voters FROM slot GROUP BY 1),
   race AS (SELECT seat_id, gap::float / nullif(waiting.voters, 0) AS closeness FROM gap JOIN waiting USING (seat_id)),
   ask AS (SELECT slot.version_id, slot.seat_id, slot.rank, slot.wrong_total,
-      ARRAY(SELECT f FROM unnest(slot.only_ai) f WHERE f <> ALL (coalesce(asked.fields, '{{}}')) ORDER BY f) AS fields
+      ARRAY(SELECT f FROM unnest(slot.to_check) f WHERE f <> ALL (coalesce(asked.fields, '{{}}')) ORDER BY f) AS fields
     FROM slot LEFT JOIN asked USING (version_id)
-    WHERE slot.only_ai IS NOT NULL AND 'whole_form' <> ALL (coalesce(asked.fields, '{{}}')))
+    WHERE slot.to_check IS NOT NULL AND 'whole_form' <> ALL (coalesce(asked.fields, '{{}}')))
   SELECT version_id, fields,
     CASE WHEN wrong_total THEN 'wrong_total' WHEN rank <= %(forms)s THEN 'random' WHEN closeness < 1 THEN 'close' ELSE 'rest' END AS part
   FROM ask JOIN race USING (seat_id) WHERE fields <> '{{}}'

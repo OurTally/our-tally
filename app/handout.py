@@ -5,9 +5,9 @@ import random
 
 import psycopg
 
-from app import settle, tasks
+from app import practice, settle
 from app.db import Conn, Row
-from app.tasks import label, lock_helper, same, setting, trusted
+from app.tasks import label, lock_helper, same, trusted
 
 LEASE_MINUTES = {"whole_form": 15}         # everything else: 3
 QUESTIONS = {
@@ -39,7 +39,7 @@ FREE = f"""FROM tasks t WHERE t.state = 'open' AND t.reason <> 'known' AND EXIST
   AND NOT EXISTS (SELECT 1 FROM reports r WHERE r.version_id = t.version_id AND r.reporter_sha = ANY(%(cookies)s))
   AND (SELECT count(*) FROM claims x JOIN helpers h ON h.id = x.helper_id WHERE x.task_id = t.id AND x.state = 'active'
        AND x.expires_at > clock_timestamp()
-       AND (h.trusted AND NOT h.suspended AND h.known_right + h.known_wrong >= %(known_needed)s) = %(trusted)s)
+       AND (h.trusted AND NOT h.suspended) = %(trusted)s)
     < CASE WHEN %(trusted)s THEN greatest(t.answers_needed - coalesce(top.size, 0), 1) ELSE 1 END OFFSET 0)"""
 
 
@@ -63,25 +63,22 @@ def next_task(c: Conn, helper_id: str, session_id: str, cookies: list[str], leav
     if active and active["live"]:
         return show(c, active["id"])
     c.execute("UPDATE claims SET state = 'expired' WHERE helper_id = %s AND state = 'active'", (helper_id,))
-    known_needed = setting(c, "new_helper_known_items")
     visit = c.execute("SELECT network_sha, wide_sha, agent_sha FROM helper_sessions WHERE id = %s", (session_id,)).fetchone()
     assert visit
     who = {"helper": helper_id, "network": visit["network_sha"], "wide": visit["wide_sha"], "agent": visit["agent_sha"],
-           "cookies": cookies, "last": last_form(c, helper_id), "trusted": trusted(c, helper), "known_needed": known_needed}
-    done = helper["known_right"] + helper["known_wrong"]
-    still_learning = done < known_needed or (not helper["trusted"] and done < tasks.KNOWN_WINDOW)
+           "cookies": cookies, "last": last_form(c, helper_id), "trusted": trusted(helper)}
     task = find(c, who)
-    if still_learning or (task and random.random() < tasks.KNOWN_SHARE):
+    if practice.due(c, helper, task is not None):
         known = c.execute(
             """SELECT t.id, t.kind FROM tasks t LEFT JOIN claims x ON x.task_id = t.id AND x.helper_id = %(helper)s
-               WHERE t.reason = 'known' AND t.state = 'open' AND (x.id IS NULL OR %(learning)s AND x.state IN ('skipped', 'expired'))
+               WHERE t.reason = 'known' AND t.state = 'open' AND (x.id IS NULL OR x.state IN ('skipped', 'expired'))
                AND NOT EXISTS (SELECT 1 FROM staff p WHERE p.seen_as && %(mine)s::text[] AND (  -- nobody is tested on their own decision
                  EXISTS (SELECT 1 FROM review_cases d JOIN tasks o ON o.id = d.task_id WHERE d.staff_id = p.id
                    AND d.decision IS NOT NULL AND o.version_id = t.version_id AND o.field IN (t.field, 'whole_form'))
                  OR EXISTS (SELECT 1 FROM checked_numbers k WHERE (k.version_id, k.field) = (t.version_id, t.field)
                    AND p.id IN (k.checked_by, k.also_checked_by))))
-               ORDER BY x.id IS NOT NULL, random() LIMIT 1""",  # one they left comes back like any other, when no new one is left
-            {"helper": helper_id, "learning": still_learning, "mine": [helper_id, *cookies]},
+               ORDER BY x.id IS NOT NULL, random() LIMIT 1""",  # one they left comes back when no new one is left
+            {"helper": helper_id, "mine": [helper_id, *cookies]},
         ).fetchone()
         if known:
             return claim(c, known, helper_id, session_id)

@@ -3,13 +3,11 @@ import json
 import re
 from concurrent.futures import ThreadPoolExecutor
 
-import pytest
 from board_kit import board, code, empty_board, hour_passes, join, name_id, strike
 from crowd_kit import Phone, ask, clean, form, known_items, move, one, result, sql, state
 from staff_kit import Person
 
 from app import tasks
-from app.db import tx
 
 __all__ = ["clean", "empty_board"]
 
@@ -121,7 +119,7 @@ def test_a_reset_phone_cannot_answer_the_same_number_twice_and_settled_numbers_s
     assert (result(waiting), state(t)) == (None, "open")
 
 
-def test_after_a_reset_the_known_items_start_again(monkeypatch: pytest.MonkeyPatch) -> None:
+def test_after_a_reset_the_known_items_start_again() -> None:
     known_items(12)
     p = Phone(trusted=False)
     for _ in range(5):
@@ -131,8 +129,7 @@ def test_after_a_reset_the_known_items_start_again(monkeypatch: pytest.MonkeyPat
     strike("Rude Word", reset=True)
     ask(form())
     for n in range(5):
-        with tx() as c:
-            assert not tasks.trusted(c, sql("SELECT * FROM helpers WHERE id = %s", p.id)[0]) or n == 0
+        assert not tasks.trusted(sql("SELECT * FROM helpers WHERE id = %s", p.id)[0]) or n == 0
         p.do("7")
         assert one("SELECT trusted FROM helpers WHERE id = %s", p.id) == (n == 4)
 

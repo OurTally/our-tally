@@ -9,6 +9,7 @@ from app.db import tx
 
 def test_the_rate_counts_only_finished_forms_of_the_random_sample() -> None:
     e = Election(6, forms=4)
+    e.trouble("candidate_1", "candidate_2")
     e.ask()
     order = e.ranked()
     confirm(order[0])

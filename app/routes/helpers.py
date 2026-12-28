@@ -8,7 +8,7 @@ import httpx
 from fastapi import APIRouter, Body, Depends, HTTPException, Request, Response
 from pydantic import BaseModel, Field
 
-from app import flags, handout, leaderboard, storage, tasks
+from app import flags, handout, leaderboard, practice, storage, tasks
 from app.auth import cookie_sha, sha
 from app.config import settings
 from app.db import Conn, Row, tx
@@ -156,6 +156,7 @@ def answer(claim_id: str, body: tasks.Answer, helper: Annotated[str, helper_doin
         problem = tasks.take_answer(c, tasks.lock_helper(c, helper), claim_id, body, session, network(request), cookies(request))
     if problem:
         fail(409, problem, PROBLEMS[problem])
+    practice.count_earlier(helper, cookies(request))
     return {"received": True}
 
 

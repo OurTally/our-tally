@@ -10,8 +10,6 @@ import argparse
 
 from app.db import Conn, pool, tx
 
-BLANKS = 0.05  # at most this share of new items are blank boxes
-
 # `printed` are the cells of current B forms on rows that match our form. They are collected first: looking up the proof of
 # each number on its own does not finish for the whole country.
 PROVEN = """WITH printed AS MATERIALIZED (
@@ -20,7 +18,7 @@ PROVEN = """WITH printed AS MATERIALIZED (
     JOIN derived_rows d USING (version_id, row_code) CROSS JOIN LATERAL jsonb_each(d.cells) k)
   SELECT v.id AS version_id, r.field, jsonb_build_object(r.field, jsonb_build_object(
       'as_written', r.as_written, 'value', r.value, 'mark', r.mark)) AS answer, r.settled_by = 'ai' AS easy,
-    CASE WHEN r.mark = 'blank' THEN 'blank' WHEN r.value = 0 THEN 'zero' ELSE length(r.value::text)::text END AS size
+    length(r.value::text) AS size
   FROM forms f JOIN form_versions v ON v.id = f.current_version_id JOIN field_results r ON r.version_id = v.id
   LEFT JOIN printed p ON (p.version_id, p.field, p.mark) = (r.version_id, r.field, r.mark::text)
     AND coalesce(p.value, -1) = coalesce(r.value, -1)
@@ -37,7 +35,7 @@ PROVEN = """WITH printed AS MATERIALIZED (
   UNION ALL  -- read by two staff, on a form that may not be settled. A settled number that differs from theirs ends it
   SELECT v.id, k.field, jsonb_build_object(k.field, jsonb_build_object(
       'as_written', coalesce(k.value::text, ''), 'value', k.value, 'mark', k.mark)), r.settled_by IS NOT DISTINCT FROM 'ai',
-    CASE WHEN k.mark = 'blank' THEN 'blank' WHEN k.value = 0 THEN 'zero' ELSE length(k.value::text)::text END
+    length(k.value::text)
   FROM checked_numbers k JOIN form_versions v ON v.id = k.version_id JOIN forms f ON f.current_version_id = v.id
   LEFT JOIN field_results r ON r.version_id = v.id AND r.field = k.field
   WHERE (r.field IS NULL OR (r.mark = k.mark AND r.value IS NOT DISTINCT FROM k.value AND NOT r.under_review))
@@ -53,7 +51,8 @@ def make_known_items(c: Conn, limit: int) -> tuple[int, int]:
     # One statement, so that the proofs are worked out once. Its parts all see the tasks as they were before it.
     # Take turns between sizes, then between fields, and prefer numbers nobody found hard to read.
     done = c.execute(
-        f"""WITH proven AS MATERIALIZED ({PROVEN}),
+        f"""WITH proven AS MATERIALIZED (  -- an empty box, 000 or a single digit says nothing about how carefully someone types
+              SELECT * FROM ({PROVEN}) x WHERE (answer->field->>'value')::int >= 10),
             retired AS (UPDATE tasks t SET state = 'cancelled', closed_at = now() WHERE reason = 'known' AND state = 'open'
               AND NOT EXISTS (SELECT 1 FROM proven p WHERE p.version_id = t.version_id AND p.field = t.field
                 AND p.answer->p.field->'value' = t.known_answer->t.field->'value'
@@ -66,10 +65,9 @@ def make_known_items(c: Conn, limit: int) -> tuple[int, int]:
             mixed AS (SELECT *, row_number() OVER (PARTITION BY size ORDER BY turn, random()) AS place FROM fresh),
             added AS (INSERT INTO tasks (version_id, kind, field, reason, priority, answers_needed, max_answers, known_answer)
               SELECT version_id, 'number', field, 'known', 1, 2, 2, answer FROM mixed
-              WHERE size <> 'blank' OR place <= ceil((SELECT n FROM wanted) * %(blanks)s::float)
               ORDER BY place, random() LIMIT (SELECT n FROM wanted) RETURNING 1)
             SELECT (SELECT count(*) FROM retired) AS retired, (SELECT count(*) FROM added) AS added""",
-        {"limit": limit, "blanks": BLANKS}).fetchone()
+        {"limit": limit}).fetchone()
     assert done
     return done["retired"], done["added"]
 

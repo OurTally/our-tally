@@ -52,10 +52,10 @@ CREATE TABLE shared_links (                               -- totals only: nothin
   opened int NOT NULL, started int NOT NULL, PRIMARY KEY (day, kind));
 CREATE TABLE settings (key text PRIMARY KEY, value jsonb NOT NULL, changed_at timestamptz NOT NULL DEFAULT now());
 INSERT INTO settings (key, value) VALUES
-  ('answers_needed', '{"normal": 3, "close_or_disputed": 5}'), ('max_answers', '9'),
+  ('answers_needed', '{"normal": 1, "close_or_disputed": 5}'), ('max_answers', '9'),
   ('model_calls_on', 'true'), ('uploads_on', 'true'), ('invitations_on', 'false'), ('new_helper_known_items', '5'), ('flags_needed', '2'),
   ('reviewers_needed', '{"normal": 1, "close_or_disputed": 2}'),
-  ('sample_forms', '500'), ('checks_open', '600'), ('ai_daily_limit_usd', '25'),
+  ('sample_forms', '0'), ('checks_open', '600'), ('ai_daily_limit_usd', '25'),
   ('read_original_on', 'true'), ('maintenance_on', 'false'), ('recheck_sources_on', 'false');
 -- First replies to changes sent with an Idempotency-Key, kept 24 hours, see app/idempotency.py. `who` is a keyed hash of the
 -- caller and the key together. No status yet: still running. 409: done, but the reply held a secret, so it is not here.

@@ -34,12 +34,13 @@ def test_changing_x() -> None:
         return admin.web.patch("/admin/settings", json=body).status_code
 
     assert change(answers_needed={"normal": 4}) == 422  # no reason
-    for x in (1, 10):
+    for x in (0, 10):
         assert change(answers_needed={"normal": x}, reason="too far") == 422
     assert change(max_answers=4, reason="lower than X") == 422
     assert change(answers_needed={"normal": 4}, reason="more careful") == 200
     assert one("SELECT answers_needed FROM tasks WHERE id = %s", plain) == 4
     assert one("SELECT answers_needed FROM tasks WHERE id = %s", disputed) == 5
+    assert change(answers_needed={"close_or_disputed": 1}, reason="one is too few for a marked number") == 422
     assert change(answers_needed={"normal": 2}, reason="fewer people") == 200
     assert one("SELECT answers_needed FROM tasks WHERE id = %s", plain) == 4  # never easier
     assert one("SELECT answers_needed FROM tasks WHERE id = %s", ask(form())) == 2

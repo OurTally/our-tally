@@ -64,13 +64,13 @@ def test_the_votes_stay_in_the_tally_while_they_are_read_again() -> None:
     ask(v)
     group = [Phone() for _ in range(3)]
     for p in group:
-        p.do("0")
+        p.do("30")
     assert one("SELECT votes_status::text FROM form_versions WHERE id = %s", v) == "people_confirmed"
     fail_a_known_item(group[0])
     upkeep.check_again(0)
     assert one("SELECT votes_status::text FROM form_versions WHERE id = %s", v) == "under_review"
     under = sql("SELECT field, value FROM field_results WHERE version_id = %s AND under_review", v)
-    assert under == [{"field": "candidate_1", "value": 0}]
+    assert under == [{"field": "candidate_1", "value": 30}]
 
 
 def test_someone_who_decided_nothing_changes_nothing() -> None:
@@ -131,7 +131,7 @@ def test_a_plain_check_of_the_number_becomes_a_doubt() -> None:
     ask(v)
     group = [Phone() for _ in range(3)]
     for p in group:
-        p.do("0")
+        p.do("30")
     ask(v, reason="audit")
     fail_a_known_item(group[0])
     upkeep.check_again(0)

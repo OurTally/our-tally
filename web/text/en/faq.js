@@ -27,7 +27,7 @@ export default {
 "faq.differ_about": "We compare ward and county forms with polling station forms and show where the numbers differ. We use the numbers on the polling station form for the tally.",
 "faq.tallied": "What does \"tallied\" mean?",
 "faq.tallied_1": "Tallied: the votes on the form are in our tally.",
-"faq.tallied_2": "AI reads each form first. AI can make mistakes, so volunteers read the numbers too and correct them.",
+"faq.tallied_2": "AI reads each form first. AI can make mistakes, so volunteers read the numbers it had trouble with.",
 "faq.tallied_3": "If volunteers cannot agree, a reviewer decides.",
 "faq.how": "How do we tally?",
 "faq.waiting_1": "We have the form, but its votes are not in the tally yet. AI is still reading it, or volunteers must read a number that AI was not sure about.",

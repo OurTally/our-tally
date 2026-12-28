@@ -14,7 +14,7 @@ def flag(c: Conn, helper: Row, claim_id: str, problem: Wrong, session_id: str, n
     found = my_task(c, helper["id"], claim_id)
     known = found["reason"] == "known"
     task, current = (found, True) if known else lock_task(c, found["id"])
-    counts = (not known and current and task["state"] == "open" and trusted(c, helper)
+    counts = (not known and current and task["state"] == "open" and trusted(helper)
               and not reported(c, task["version_id"], cookies))
     saved = c.execute(
         """UPDATE claims SET state = 'flagged', problem = %s, counts = %s, session_id = %s, network_sha = %s,
