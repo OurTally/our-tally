@@ -106,16 +106,21 @@ def trail(steps: list[tuple[str, str]], inner: str = "") -> str:
             f'<li><b aria-current="page">{escape(steps[-1][1])}</b></li></ol></nav>')
 
 
+def called(election: Row) -> str:
+    """The first step of a path. The place of a by-election stands further along it."""
+    return t("home.by_election") if election["slug"].startswith("by-") else str(election["name"])
+
+
 def way_to(place: Place, here: str) -> str:
     """The election, the seat and the areas above a form or a polling station."""
     e, slugs = place.election["slug"], [a["slug"] for a in place.path]
     names = [t(f"office.{place.office}"), *(a["name"] for a in place.path)]
-    return trail([(f"/{e}", place.election["name"]), *((addresses.area(e, place.office, slugs[:n]), name) for n, name in enumerate(names)), ("", here)])
+    return trail([(f"/{e}", called(place.election)), *((addresses.area(e, place.office, slugs[:n]), name) for n, name in enumerate(names)), ("", here)])
 
 
 def area_top(place: Place, result: Row | None, far: Row, links: Links) -> str:
     office, rows = t(f"office.{place.office}"), ranked(result["candidates"]) if result else []
-    path = trail([*zip(links.above, [place.election["name"], office, *(p["name"] for p in place.path)], strict=True)], "wrap")
+    path = trail([*zip(links.above, [called(place.election), office, *(p["name"] for p in place.path)], strict=True)], "wrap")
     elections = ""
     if links.elections:
         elections = f'<p class="others">{escape(t("home.others"))} {" ".join(f"""<a href="{escape(a)}">{escape(name)}</a>""" for a, name in links.elections)}</p>'

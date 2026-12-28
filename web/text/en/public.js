@@ -145,6 +145,7 @@ export default {
 "home.kenya": "Kenya",
 "home.others": "Other elections:",
 "home.where": "Where you are",
+"home.by_election": "By-election",
 "home.stations_in": "See each polling station in {name}",
 "home.all_stations": "See all {n} polling stations",
 "spread.all": "Show all {n}",

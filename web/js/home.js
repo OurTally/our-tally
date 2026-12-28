@@ -169,7 +169,7 @@ async function update(colour, heard, sent) {
 /** The election, the seat and the places. A step without a link would lead straight back here. */
 function trail(path, offices) {
   const back = path.length > 0 && !path[0].only;
-  const steps = [[election.name, (back || office !== offices[0]) && `/${election.slug}`], [officeName(office), back && address([])],
+  const steps = [[election.slug.startsWith("by-") ? t("home.by_election") : election.name, (back || office !== offices[0]) && `/${election.slug}`], [officeName(office), back && address([])],
     ...path.map((a, i) => [a.name, path[i + 1] && !path[i + 1].only && address(path.slice(0, i + 1))])];
   return h("nav", { class: "trail", "aria-label": t("home.where") }, h("ol", { class: "wrap" }, steps.map(([name, href], i) => h("li", {},
     i === steps.length - 1 ? h("b", { "aria-current": "page" }, name) : href ? h("a", { href }, name) : h("span", {}, name)))));
