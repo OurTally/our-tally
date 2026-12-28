@@ -64,6 +64,38 @@ def test_never_when_iebc_has_something_else(ward: Ward, printed: dict[str, Value
     assert set(tasks(v, "reviewer")) == DOUBTS and version(v)["votes_status"] == "needs_people"
 
 
+def test_two_models_that_read_both_pictures_alike_are_enough(ward: Ward) -> None:
+    v = asked(ward, WRONG_SUM, prep='{"ink_at_border": []}')
+    with tx() as c:
+        assert settle.settle_wrong_sum(c, v)
+    assert (tasks(v, "reviewer"), version(v)["votes_status"], version(v)["flags"], tally(ward)) == ({}, "ai_agreed", ["sums_differ"], 60)
+    assert value(v, "total") == 101
+    ward.read(ward.rows())
+    assert ward.compared()[ward.codes[0]] == ("matches", []) and version(v)["flags"] == ["sums_differ"]
+
+
+def test_iebcs_form_still_opens_it_again(ward: Ward) -> None:
+    v = asked(ward, WRONG_SUM)
+    with tx() as c:
+        assert settle.settle_wrong_sum(c, v)
+    ward.read(ward.rows(row(200, 61, 40, 101, 3)))
+    assert set(tasks(v)) >= {"candidate_1"} and version(v)["votes_status"] == "under_review"
+
+
+@pytest.mark.parametrize("weak", [votes(candidate_2=n(0), total=n(61), valid=n(61)), None])
+def test_fewer_views_or_a_digit_that_may_be_lost_are_not_enough(ward: Ward, weak: dict[str, Value] | None) -> None:
+    v = ward.versions[0]
+    with tx() as c:
+        settle_ready(c, v, values=weak or WRONG_SUM)
+        for model in "ab" if weak else "a":
+            read_by(c, v, 1, model, weak or WRONG_SUM, picture="original")
+        for f in DOUBTS:
+            settle.open_task(c, v, "number", f, "doubt", generation=1)
+        settle.settle_ai(c, v, 1, {f: x for f, x in (weak or WRONG_SUM).items() if f not in DOUBTS})
+        assert not settle.settle_wrong_sum(c, v)
+    assert set(tasks(v)) == DOUBTS
+
+
 def test_one_other_reading_is_a_question_for_volunteers(ward: Ward) -> None:
     v = asked(ward, votes(candidate_1=n(61), total=n(101), valid=n(101)))
     assert set(tasks(v)) == DOUBTS

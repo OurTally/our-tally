@@ -73,7 +73,7 @@ def update_form(c: Conn, v: Row, fields: list[str], approved: bool = False) -> N
             faults = [f for f in faults if f != "differs_from_register"]  # nor this
         if any(r["settled_by"] == "ai" and r["task_id"] for r in rows.values()):  # see splitting.py
             faults = [*faults, "iebc_number_used"]
-        if wrong_sum_accepted(v, read):
+        if wrong_sum_accepted(v, read) and v["prep"].get("iebc_votes_used", True):
             faults = [*faults, "iebc_votes_used"]
         flags = [*faults, *(f for f in v["flags"] if f not in OWN_FLAGS)]
         c.execute("UPDATE form_versions SET flags = %s WHERE id = %s", (flags, version_id))

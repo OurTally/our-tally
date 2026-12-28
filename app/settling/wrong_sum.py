@@ -11,29 +11,44 @@ from app.settling.base import doubtful, is_rejected, live_tasks, lock_version, s
 from app.settling.readings import agreeing_readings, settle_ai
 
 
-def settle_wrong_sum(c: Conn, version_id: str, printed: Mapping[str, Value]) -> bool:
-    """Tally the candidates' votes, as IEBC does, when its B form prints the same ones (`printed`). The total stays as
-    written, with the flags `sums_differ` and `iebc_votes_used`: this form is no check on IEBC any more.
-    False: nothing changed, people decide."""
+def settle_wrong_sum(c: Conn, version_id: str, printed: Mapping[str, Value] | None = None) -> bool:
+    """Tally the candidates' votes, as IEBC does: the total is what they add up to, whatever the officer wrote. That stays
+    as written, with the flag `sums_differ`. It takes two models that read both pictures alike, and no digit that may be
+    lost. With less than that, IEBC's B form must print the same votes (`printed`): then the flag `iebc_votes_used` says
+    that this form is no check on IEBC any more. False: nothing changed, people decide.
+    Evidence: 18 forms of three by-elections with a wrong sum that AI read alike. IEBC's constituency forms had the same
+    votes for every candidate on all 18."""
     found = _only_the_sum(c, version_id)
     if found is None:
         return False
     v, read, tasks = found
     ours = {f: x for f, x in read.items() if f.startswith("candidate_")}
-    if any(f not in printed or printed[f].value != x.value for f, x in ours.items()) or (
-            "valid" not in printed or printed["valid"].value != checks.votes_cast(ours)):
+    sure = _seen_four_ways(c, v) and not checks.digit_may_be_lost(read, v["prep"].get("ink_at_border", ours))
+    if printed is None and not sure:
+        return False
+    if printed is not None and (any(f not in printed or printed[f].value != x.value for f, x in ours.items()) or (
+            "valid" not in printed or printed["valid"].value != checks.votes_cast(ours))):
         return False
     ids = [t["id"] for t in tasks]
     c.execute("UPDATE tasks SET state = 'cancelled', closed_at = now() WHERE id = ANY(%s)", (ids,))
     c.execute("UPDATE claims SET state = 'not_needed' WHERE task_id = ANY(%s) AND state = 'active'", (ids,))
-    c.execute("UPDATE form_versions SET prep = prep || %s WHERE id = %s", (Jsonb({"wrong_sum": sum_figures(read)}), version_id))
+    c.execute("UPDATE form_versions SET prep = prep || %s WHERE id = %s",
+              (Jsonb({"wrong_sum": sum_figures(read), "iebc_votes_used": printed is not None}), version_id))
     audit(c, "system", "wrong_sum_accepted", {"version_id": version_id, "reason":
-          "The officer's total is wrong. Every AI reading saw the same votes, and IEBC's form has them too."})  # fmt: skip
+          "The officer's total is wrong. Every AI reading saw the same votes" + (", and IEBC's form has them too." if printed else ".")})  # fmt: skip
     return settle_ai(c, version_id, v["generation"], read)
 
 
+def _seen_four_ways(c: Conn, v: Row) -> bool:
+    """Two models, each with both pictures of a page that could be straightened."""
+    n = c.execute("""SELECT count(DISTINCT (model, raw->>'picture')) AS n FROM readings WHERE version_id = %s AND generation = %s
+                     AND pass = 'first_pass' AND raw->>'picture' IN ('prepared', 'original') AND NOT raw ? 'unusable'""",
+                  (v["id"], v["generation"])).fetchone()  # fmt: skip
+    return bool(v["prep"].get("gate") and n and n["n"] >= 4)
+
+
 def leave_to_reviewer(c: Conn, version_id: str) -> None:
-    """No volunteer can help when only the officer's sum is wrong. A reviewer may decide before the B form is there.
+    """No volunteer can help when only the officer's sum is wrong. A reviewer may decide before the B form does.
     A digit that nobody saw would look the same, so where one may be lost, volunteers are asked."""
     found = _only_the_sum(c, version_id)
     if found and not checks.digit_may_be_lost(found[1], found[0]["prep"].get("ink_at_border", found[1])):
