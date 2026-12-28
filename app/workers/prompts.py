@@ -120,8 +120,9 @@ def read_boxes(data: dict[str, Any], fields: Iterable[str]) -> dict[str, Value]:
 Table = list[tuple[str, dict[str, Value]]]
 
 
-def read_table(data: dict[str, Any], names: Mapping[str, str], ends: bool = True) -> Table:
-    """A B form as (station code, cells) rows, then ("total", cells) when this is where the table ends."""
+def read_table(data: dict[str, Any], names: Mapping[str, str], ends: bool = True, is_part: bool = False) -> Table:
+    """A B form as (station code, cells) rows, then ("total", cells) when this is where the table ends. The last part of a
+    long table may hold only the totals: a page with exactly 40 stations leaves nothing else for it."""
     def cells(row: dict[str, Any]) -> dict[str, Value]:
         if len(row["votes"]) != len(names):
             raise PermanentError("a row has the wrong number of candidates")
@@ -130,7 +131,7 @@ def read_table(data: dict[str, Any], names: Mapping[str, str], ends: bool = True
 
     try:
         out = [(re.sub(r"\s", "", r["code"]), cells(r)) for r in data["rows"]]
-        if not out or any(not re.fullmatch(r"[0-9]{15}", code) for code, _ in out):
+        if (not out and not (is_part and ends)) or any(not re.fullmatch(r"[0-9]{15}", code) for code, _ in out):
             raise PermanentError("a row has no station code")
         return [*out, ("total", cells(data["total"]))] if ends else out
     except (KeyError, TypeError) as e:

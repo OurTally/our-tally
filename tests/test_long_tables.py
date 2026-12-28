@@ -31,11 +31,14 @@ class Server(ThreadingHTTPServer):
         self.breaks: Counter[tuple[str, int]] = Counter()  # how often (model, part) breaks off
         self.wrong: set[tuple[str, int]] = set()  # who reads a number of which part differently
         self.asked: Counter[tuple[str, int]] = Counter()
+        self.only_totals = False  # the last part has no stations
 
     def answer(self, model: str, part: int) -> str:
         votes = ["7" if (model, part) in self.wrong else "6", "4"]
         rows = [{"code": f"0040190094030{part}{i}", "registered": "200", "votes": votes, "valid": "10", "rejected": "0"} for i in (1, 2)]
         total = {"registered": "1,200", "votes": ["36", "24"], "valid": "60", "rejected": "0"}
+        if self.only_totals:
+            rows, total = [] if part == PARTS - 1 else rows, {"registered": "800", "votes": ["24", "16"], "valid": "40", "rejected": "0"}
         return json.dumps({"rows": rows} | ({"total": total} if part == PARTS - 1 else {}))
 
 
@@ -110,6 +113,13 @@ def test_the_parts_become_one_table(place: Place, server: Server) -> None:
     v, rows, unknown = read(place)
     assert (rows, unknown, v["flags"], v["failed_reason"]) == (7, 0, [], None)
     assert server.asked == {(m, p): 1 for m in (ONE, TWO) for p in range(PARTS)}
+
+
+def test_the_last_part_may_hold_only_the_totals(place: Place, server: Server) -> None:
+    """The Form 35B of Mbeere North, 27 November 2025, has exactly 40 stations on its last page."""
+    server.only_totals = True
+    v, rows, _ = read(place)
+    assert (rows, v["flags"], v["failed_reason"]) == (5, [], None) and max(server.asked.values()) == 1
 
 
 def test_a_broken_part_is_asked_once_more_and_the_others_are_not_paid_again(place: Place, server: Server) -> None:

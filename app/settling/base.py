@@ -1,5 +1,5 @@
 """What every part of settling needs: locking a form, its fields, results and tasks."""
-from collections.abc import Collection
+from collections.abc import Collection, Mapping
 from typing import Any, Literal
 
 from app import checks
@@ -10,7 +10,8 @@ from app.jobs import LAST, enqueue
 OTHER_VOTE_FIELDS = ("total", "registered", "rejected", "objected", "disputed", "valid")
 COUNTED = ("ai_agreed", "people_confirmed", "under_review")
 READING = ("received", "preprocessed", "escalated")  # the AI is still working on it
-OWN_FLAGS = ("total_left_blank", "sums_differ", "total_includes_rejected", "over_register", "differs_from_register", "incomplete", "iebc_number_used")
+OWN_FLAGS = ("total_left_blank", "sums_differ", "total_includes_rejected", "over_register", "differs_from_register", "incomplete", "iebc_number_used",
+             "iebc_votes_used")
 LIVE = "state IN ('open', 'reviewer') AND reason <> 'known'"
 NOT_USABLE = "not usable: "  # start of failed_reason on a version a reviewer rejected
 
@@ -105,4 +106,13 @@ def advance(c: Conn, version_id: str, generation: int, to: Literal["preprocessed
 def doubtful(v: Row, fields: list[str], read: dict[str, Value], accepted_blank: Collection[str]) -> list[str]:
     unread = {f: checks.NOT_READ for f in fields if f.startswith("candidate_") and f not in read}
     empty = {*checks.nothing_in(read | unread, v["prep"]), *accepted_blank}
-    return checks.problems(read | unread, v["register"], empty)[0]
+    return checks.problems(read | unread, v["register"], empty, wrong_sum_accepted(v, read))[0]
+
+
+def sum_figures(read: Mapping[str, Value]) -> Row:
+    return {f: x.value for f, x in read.items() if f.startswith("candidate_") or f in ("total", "valid")}
+
+
+def wrong_sum_accepted(v: Row, read: Mapping[str, Value]) -> bool:
+    """Is it known that the officer added exactly these figures wrongly? See wrong_sum.py. With any other figure it is not."""
+    return "wrong_sum" in v["prep"] and v["prep"]["wrong_sum"] == sum_figures(read)

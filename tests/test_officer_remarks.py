@@ -47,7 +47,7 @@ from app import settle
 from app.config import settings
 from app.db import tx
 from app.settling.asking import open_task
-from app.settling.readings import _agreeing_readings
+from app.settling.readings import agreeing_readings
 from app.workers import officer_remarks
 from app.workers.steps import NotNow
 
@@ -98,8 +98,7 @@ def test_it_is_no_evidence_for_a_vote(place: Place, models: Models) -> None:
         c.execute("INSERT INTO reading_values (reading_id, field, as_written, value, mark) VALUES (%s, 'rejected', '3', 3, 'written')", (row["id"],))
         v = settle.lock_version(c, version)
         assert v
-        with pytest.raises(ValueError, match="no two different models"):
-            _agreeing_readings(c, v, {"rejected": val(3)})
+        assert agreeing_readings(c, v, {"rejected": val(3)}) == []
     assert state(version)[2] == {"rejected"}
 
 

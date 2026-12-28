@@ -51,7 +51,7 @@ CREATE FUNCTION evidence_fits() RETURNS trigger LANGUAGE plpgsql AS $$
 DECLARE fits boolean;
 BEGIN
   IF NEW.settled_by = 'ai' THEN
-    -- The same rule as _agreeing_readings in app/settling/readings.py: two models that saw the same picture, or one of them both;
+    -- The same rule as agreeing_readings in app/settling/readings.py: two models that saw the same picture, or one of them both;
     -- or a number AI read two ways, when a B form prints this one (app/settling/splitting.py; it keeps the closed question);
     -- never two of the second pass; and one of the second pass if the page could not be straightened (no gate).
     SELECT count(*) = 2 AND count(DISTINCT r.model) = 2 AND count(*) FILTER (WHERE r.pass = 'second_pass') < 2

@@ -9,6 +9,7 @@ from psycopg.types.json import Jsonb
 from app import checks, settle
 from app.checks import Value
 from app.db import Conn, Row, audit
+from app.settling.base import wrong_sum_accepted
 
 TOTAL_ROW = "total"  # row_code of the printed column totals
 BAD_SUMS = ("row_sums_differ", "column_totals_differ", "column_totals_missing", "row_repeated")
@@ -146,6 +147,7 @@ def _compare(c: Conn, version_id: str, seat_id: int, stations: list[Row], every_
     known = {s["id"] for s in stations}
     recheck: list[tuple[str, str, Value]] = []
     splits: list[tuple[str, str, Value]] = []
+    unsettled: list[tuple[str, Cells]] = []
 
     def save(row_code: str, a: Row | None, result: str, differing: list[str]) -> None:
         new.append({"row_code": row_code, "a_version_id": a["id"] if a else None, "result": result, "differing": differing})
@@ -157,6 +159,8 @@ def _compare(c: Conn, version_id: str, seat_id: int, stations: list[Row], every_
             save(row["row_code"], a, result, differing)
             if a and result == "differs":
                 recheck += [(a["id"], f, _value(row["cells"][f])) for f in differing]
+            if a and a["votes_status"] == "needs_people":
+                unsettled.append((a["id"], {f: _value(x) for f, x in row["cells"].items()}))
             if a and a["votes_status"] in (*settle.COUNTED, "needs_people") and "valid" in a["values"]:
                 apart = _compare_row(row["cells"], a | {"votes_status": "under_review"}, fields)[1]
                 if len(apart) == 1 and apart[0].startswith("candidate_"):
@@ -178,6 +182,8 @@ def _compare(c: Conn, version_id: str, seat_id: int, stations: list[Row], every_
         settle.open_task(c, a_version_id, "number", field, "derived_mismatch", printed_value)
     for a_version_id, field, printed_value in splits:
         settle.settle_split(c, a_version_id, field, printed_value)
+    for a_version_id, cells in unsettled:
+        settle.settle_wrong_sum(c, a_version_id, cells)
     return Counter(x["result"] for x in new)
 
 
@@ -190,7 +196,7 @@ def _lock_a_forms(c: Conn, seat_id: int, station_ids: list[int]) -> tuple[dict[i
     ).fetchall()
     current = {f["station_id"]: f["current_version_id"] for f in forms if f["current_version_id"]}
     versions = c.execute(
-        "SELECT id, votes_status FROM form_versions WHERE id = ANY(%s) ORDER BY id FOR NO KEY UPDATE", (list(current.values()),)
+        "SELECT id, votes_status, prep FROM form_versions WHERE id = ANY(%s) ORDER BY id FOR NO KEY UPDATE", (list(current.values()),)
     ).fetchall()
     return current, versions
 
@@ -216,8 +222,8 @@ def _compare_row(cells: Row, a: Row | None, fields: list[str]) -> tuple[str, lis
     printed = {f: _value(x) for f, x in cells.items()}
     readable = [f for f in fields if f in printed and printed[f].mark != "unreadable"]
     differing = [f for f in readable if f not in a["values"] or not _same(printed[f], a["values"][f])]
-    if "valid" in differing and checks.total_includes_rejected(a["values"]) and printed["valid"].value == checks.votes_cast(a["values"]):
-        differing.remove("valid")  # IEBC took the rejected ballots out again, and we count it as they do
+    if "valid" in differing and (checks.total_includes_rejected(a["values"]) or wrong_sum_accepted(a, a["values"])) and printed["valid"].value == checks.votes_cast(a["values"]):
+        differing.remove("valid")  # IEBC corrected the officer's sum, and we count it as they do
     ours = a["values"]
     if "valid" in differing and ours["valid"].value is None and "total" in ours and ours["total"].value == printed["valid"].value is not None:
         differing.remove("valid")  # a station form has the valid votes twice, and the officer filled in one of the two

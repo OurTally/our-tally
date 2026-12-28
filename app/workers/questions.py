@@ -65,7 +65,7 @@ def station_table_question(form: Form, picture: str, name: str, part: int | None
     ends = part is None or part == len(prep["tables"]) - 1
     longest = 14000 if part is None else (ROWS + 1) * (60 + 6 * (len(form.names) + 3))
     return Question(prompts.station_table(form.form_type, form.names, part is not None, ends), shown, prompts.station_table_shape(ends),
-                    lambda d: prompts.read_table(d, form.names, ends), picture, look, think=False, max_tokens=longest, part=part)
+                    lambda d: prompts.read_table(d, form.names, ends, part is not None), picture, look, think=False, max_tokens=longest, part=part)
 
 
 def parts(form: Form) -> list[int]:

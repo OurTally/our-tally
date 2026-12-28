@@ -37,7 +37,7 @@ def contradict(a: prompts.Table, b: prompts.Table) -> bool:
 
 def agreed_parts(form: Form) -> list[prompts.Table | None]:
     """What two models agree on for each part of the table, which is mostly one part. None where they do not."""
-    readings = saved_readings(form, lambda d: prompts.read_table(d, form.names, "total" in d))
+    readings = saved_readings(form, lambda d: prompts.read_table(d, form.names, "total" in d, bool(parts(form))))
     out: list[prompts.Table | None] = []
     for part in parts(form) or [0]:
         same = pairs(form, [r for r in readings if r.part == part])

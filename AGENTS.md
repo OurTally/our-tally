@@ -29,6 +29,9 @@ These are the owner's decisions. Do not change them without asking.
 - **One exception, for a number AI read two ways:** when every AI reading of one candidate's votes says one of two numbers, two
   models saw the same one, and it fits both the officer's total and IEBC's own (B) form, take it and flag the form
   (`iebc_number_used`): it is no check on IEBC any more. Never against a reviewer or 5 volunteers, or while a report is open.
+- **An officer who added wrongly:** do as IEBC does. When every AI reading saw the same votes and totals, the sum is the only
+  fault, and IEBC's own (B) form has the same votes, tally the candidates' votes, keep the written total, and flag the form
+  (`sums_differ`, `iebc_votes_used`). Until the B form is there a reviewer may decide. Ask volunteers only where a digit may be lost.
 - **Rejected votes added to the total** (a common officer's mistake): do as IEBC does. When
   two models agree on every number and the only fault is that a total equals the candidates'
   votes plus the rejected votes, tally the candidates' votes, keep the written total, and flag

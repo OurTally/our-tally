@@ -149,10 +149,10 @@ def faults(values: Mapping[str, Value], registered_in_register: int | None) -> l
 
 
 def problems(
-    values: Mapping[str, Value], registered_in_register: int | None, empty_boxes: Collection[str]
+    values: Mapping[str, Value], registered_in_register: int | None, empty_boxes: Collection[str], wrong_sum_accepted: bool = False
 ) -> tuple[list[str], list[str]]:
     """(fields we doubt, flags on the paper). `empty_boxes` are the fields the ink check found no writing in.
-    A field left out of `values` is not judged."""
+    A field left out of `values` is not judged. `wrong_sum_accepted`: the officer is known to have added wrongly."""
     doubts: set[str] = set()
     for field, v in values.items():
         ink_disagrees = (v.mark == "written") == (field in empty_boxes)  # a number in an empty box, or a blank with ink
@@ -162,7 +162,7 @@ def problems(
             doubts.add(field)
     if _differs_from_register(values, registered_in_register):
         doubts.add("registered")
-    doubts.update(_wrong_sums(values), _over_register(values, registered_in_register))
+    doubts.update([] if wrong_sum_accepted else _wrong_sums(values), _over_register(values, registered_in_register))
     if all(f in values and values[f].value is None for f in ("total", "valid")):
         doubts.update(_candidates(values))  # no figure to check the votes against
     unconfirmed = ("sums_differ", "over_register", "differs_from_register")  # doubts until people confirm them

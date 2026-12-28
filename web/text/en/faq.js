@@ -24,7 +24,7 @@ export default {
 "faq.streams": "Why does a polling station have streams?",
 "faq.keep": "What do you keep about me?",
 "faq.differ": "What if two forms show different numbers?",
-"faq.differ_about": "We compare ward and county forms with polling station forms and show where the numbers differ. We use the numbers on the polling station form for the tally. When AI reads one handwritten number two ways, we use the one that fits both the officer's total and IEBC's own form, and say so on that form.",
+"faq.differ_about": "We compare ward and county forms with polling station forms and show where the numbers differ. We use the numbers on the polling station form for the tally. When AI reads one handwritten number two ways, we use the one that fits both the officer's total and IEBC's own form, and say so on that form. When the officer added the votes wrongly, we do as IEBC does and count each candidate's votes as written.",
 "faq.tallied": "What does \"tallied\" mean?",
 "faq.tallied_1": "Tallied: the votes on the form are in our tally.",
 "faq.tallied_2": "AI reads each form first. AI can make mistakes, so volunteers read the numbers it had trouble with.",

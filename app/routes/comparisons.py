@@ -43,8 +43,8 @@ def compared(c: Conn, rows: list[Row]) -> list[Row]:
         version = r.pop("a_version")
         ours = settled[version] if version else {}
         # The result says "matches" though the valid votes differ: our form's total includes the rejected votes.
-        r["total_includes_rejected"] = (r["result"] == "matches" and "valid" in ours
-                                        and (r["cells"]["valid"]["value"] or 0) < (ours["valid"]["value"] or 0))
+        r["total_includes_rejected"] = (r["result"] == "matches" and "valid" in ours and "rejected" in ours and (ours["rejected"]["value"] or 0) > 1
+                                        and (r["cells"]["valid"]["value"] or 0) + ours["rejected"]["value"] == ours["valid"]["value"])
         r["ours"] = {f: cell(ours.get(f)) for f in r["cells"]} if version else {}
         if version:
             r["cells"] = {f: v if f in ours else BEING_CHECKED for f, v in r["cells"].items()}

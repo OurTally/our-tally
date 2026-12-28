@@ -122,3 +122,4 @@ def accept(form: Form, values: Values, doubtful: Iterable[str]) -> None:
         note(c, form, dash_on_ink=[f for f in checks.NOT_VOTES if f in values and f not in asking and f not in empty
                                    and values[f].mark == "dash_only"])
         settle.settle_ai(c, form.version_id, form.generation, {f: x for f, x in values.items() if f not in asking})
+        settle.leave_to_reviewer(c, form.version_id)

@@ -38,7 +38,9 @@ def settle_ai(c: Conn, version_id: str, generation: int, values: dict[str, Value
         if bad := [f for f in doubtful(v, fields, read, blank) if f in new]:
             raise ValueError(f"these need people: {bad}")
     if new:
-        readings = _agreeing_readings(c, v, new)
+        readings = agreeing_readings(c, v, new)
+        if not readings:
+            raise ValueError("no two different models read these values in this generation")
         for f, x in new.items():
             c.execute(
                 """INSERT INTO field_results (version_id, field, as_written, value, mark, settled_by, reading_ids)
@@ -52,11 +54,11 @@ def settle_ai(c: Conn, version_id: str, generation: int, values: dict[str, Value
     return has_votes or bool(new)
 
 
-def _agreeing_readings(c: Conn, v: Row, values: Mapping[str, Value]) -> list[int]:
+def agreeing_readings(c: Conn, v: Row, values: Mapping[str, Value]) -> list[int]:
     """Two readings of this generation, by different models, that both say `values`. When the page could not be
     straightened (no gate), one of them must be from the stronger, second pass. Both must have seen the same picture,
     or one of them both pictures. Two readings of the second pass never count together. The look after a report
-    ("marked") is never evidence."""
+    ("marked") is never evidence. Empty: there are no two."""
     readings = c.execute(
         """SELECT id, model, pass, raw->>'picture' AS picture FROM readings
            WHERE version_id = %s AND generation = %s AND pass IN ('first_pass', 'second_pass')
@@ -78,7 +80,7 @@ def _agreeing_readings(c: Conn, v: Row, values: Mapping[str, Value]) -> list[int
             strong = [r["pass"] for r in (a, b)].count("second_pass")
             if same_view and strong < 2 and a["model"] != b["model"] and (v["prep"].get("gate") or strong):
                 return [a["id"], b["id"]]
-    raise ValueError("no two different models read these values in this generation")
+    return []
 
 
 def ai_saw(c: Conn, task_id: str, answer: Mapping[str, Row]) -> bool | None:
