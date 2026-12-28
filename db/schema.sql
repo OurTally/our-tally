@@ -204,6 +204,14 @@ CREATE TABLE helpers (                                    -- a phone with a rand
   known_right int NOT NULL DEFAULT 0, known_wrong int NOT NULL DEFAULT 0, trusted boolean NOT NULL DEFAULT false,
   suspended boolean NOT NULL DEFAULT false, push jsonb, quiet jsonb, created_at timestamptz NOT NULL DEFAULT now());
 
+CREATE TABLE helper_sessions (                            -- one visit; see app/sessions.py
+  id text PRIMARY KEY DEFAULT new_id('ses'), helper_id text NOT NULL REFERENCES helpers ON DELETE CASCADE,
+  network_sha text NOT NULL, wide_sha text NOT NULL, agent_sha text NOT NULL,   -- keyed hashes, see app/limits.py
+  device text NOT NULL, started_at timestamptz NOT NULL DEFAULT now(),
+  last_seen_at timestamptz NOT NULL DEFAULT now());
+CREATE INDEX ON helper_sessions (helper_id, last_seen_at);
+CREATE INDEX ON helper_sessions (network_sha);
+
 CREATE TYPE task_state AS ENUM ('open', 'agreed', 'reviewer', 'resolved', 'cancelled');
 CREATE TABLE tasks (
   id text PRIMARY KEY DEFAULT new_id('tsk'), version_id text NOT NULL REFERENCES form_versions,
@@ -211,6 +219,7 @@ CREATE TABLE tasks (
   reason text NOT NULL CHECK (reason IN ('doubt', 'report', 'audit', 'derived_mismatch', 'known')),
   priority int NOT NULL, answers_needed int NOT NULL CHECK (answers_needed >= 2), max_answers int NOT NULL CHECK (max_answers >= answers_needed),
   state task_state NOT NULL DEFAULT 'open', known_answer jsonb, result jsonb,
+  ai_recheck jsonb,                                         -- what the AI saw when a mark came in; staff only
   shuffle double precision NOT NULL DEFAULT random(), created_at timestamptz NOT NULL DEFAULT now(), closed_at timestamptz,
   CHECK ((reason = 'known') = (known_answer IS NOT NULL)));
 CREATE FUNCTION task_never_easier() RETURNS trigger LANGUAGE plpgsql AS $$
@@ -222,7 +231,7 @@ CREATE INDEX ON tasks (priority, shuffle) WHERE state = 'open';
 CREATE TYPE claim_state AS ENUM ('active', 'answered', 'expired', 'skipped', 'flagged', 'not_needed');
 CREATE TABLE claims (
   id text PRIMARY KEY DEFAULT new_id('clm'), task_id text NOT NULL REFERENCES tasks, helper_id text NOT NULL REFERENCES helpers,
-  state claim_state NOT NULL DEFAULT 'active', expires_at timestamptz NOT NULL,
+  session_id text REFERENCES helper_sessions, state claim_state NOT NULL DEFAULT 'active', expires_at timestamptz NOT NULL,
   answer jsonb CHECK (good_values(answer)), network_sha text,
   problem text CHECK (problem IN ('wrong_row', 'bad_close_up', 'wrong_station', 'wrong_form', 'bad_photo')),
   counts boolean NOT NULL DEFAULT false,                  -- answer: {field: {as_written, value, mark}}; counts: was the helper trusted when they answered
@@ -241,7 +250,10 @@ CREATE TABLE reports (
 CREATE TABLE staff (id text PRIMARY KEY DEFAULT new_id('stf'), handle text NOT NULL UNIQUE,
   role text NOT NULL CHECK (role IN ('reviewer', 'admin')), suspended boolean NOT NULL DEFAULT false,
   passkeys jsonb NOT NULL DEFAULT '[]', invite_sha text UNIQUE, invite_expires timestamptz);
-CREATE TABLE staff_sessions (token_sha text PRIMARY KEY, staff_id text NOT NULL REFERENCES staff, expires_at timestamptz NOT NULL);
+CREATE TABLE staff_sessions (id text PRIMARY KEY DEFAULT new_id('ses'), token_sha text NOT NULL UNIQUE,
+  staff_id text NOT NULL REFERENCES staff, network_sha text NOT NULL, device text NOT NULL,
+  started_at timestamptz NOT NULL DEFAULT now(), last_seen_at timestamptz NOT NULL DEFAULT now(),
+  expires_at timestamptz NOT NULL, ended_at timestamptz);
 CREATE TABLE review_cases (
   task_id text NOT NULL REFERENCES tasks, staff_id text NOT NULL REFERENCES staff, claimed_at timestamptz NOT NULL DEFAULT now(),
   decision jsonb, reason text, decided_at timestamptz, PRIMARY KEY (task_id, staff_id));
@@ -254,6 +266,9 @@ INSERT INTO settings (key, value) VALUES
   ('answers_needed', '{"normal": 3, "close_or_disputed": 5}'), ('max_answers', '9'),
   ('model_calls_on', 'true'), ('uploads_on', 'true'), ('invitations_on', 'false'), ('new_helper_known_items', '5'), ('flags_needed', '2'),
   ('reviewers_needed', '{"normal": 1, "close_or_disputed": 2}');
+CREATE TABLE rate_limits (action text NOT NULL, who text NOT NULL, until timestamptz NOT NULL, tries int NOT NULL DEFAULT 1,
+  PRIMARY KEY (action, who, until));
+CREATE INDEX ON rate_limits (until);
 CREATE TABLE idempotency (key_sha text PRIMARY KEY, request_sha text NOT NULL, status int NOT NULL, body jsonb,
   at timestamptz NOT NULL DEFAULT now());
 

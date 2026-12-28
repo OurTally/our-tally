@@ -12,6 +12,8 @@ class Settings(BaseSettings):
     s3_bucket: str = "ourtally-forms"
     s3_region: str = "us-east-1"
     openrouter_api_key: str = ""
+    secret_key: str = "local-only"  # keys the hashes of network addresses
+    turnstile_secret: str = ""
 
 
 settings = Settings()
