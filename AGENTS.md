@@ -12,7 +12,7 @@ Read before editing:
 | Topic | File |
 | --- | --- |
 | How the parts fit, field names, shared functions | `CONTRACT.md` |
-| Data, and the rules the database enforces | `db/schema.sql` |
+| Data, and the rules the database enforces | `db/schema/` |
 | Running it | `README.md`, `compose.yaml` |
 
 A deeper `AGENTS.md`, if one is added, takes precedence in its folder.
@@ -26,9 +26,20 @@ These are the owner's decisions. Do not change them without asking.
 - **Forms are public.** Show them in full. Never hide or blur anything on them.
 - **Blank is never zero.** Keep what was written, the value and the mark apart.
 - **Never change a number to make sums agree.** Faults on the paper are flags.
+- **Rejected votes added to the total** (a common officer's mistake): do as IEBC does. When
+  two models agree on every number and the only fault is that a total equals the candidates'
+  votes plus the rejected votes, tally the candidates' votes, keep the written total, and flag
+  it publicly. With 1 rejected vote, or stray ink in a box read as empty or 0, people decide.
 - **Two different models must agree,** and the checks must pass, before an AI
   reading counts. Doubt goes to stronger models, then to people.
+- **A model runs only at the company that made it** (GPT at OpenAI, Claude at
+  Anthropic), never at Bedrock, Azure, Vertex or another host.
 - **X people must agree.** X is a setting, never a number in code.
+- **No candidate's name on a question** to volunteers or reviewers: it could sway them. Typing a number needs no reason.
+- **Nobody confirms their own answer,** the owner included. Never fill in a decision for a person.
+- **The officer's remarks** are saved word for word with each form. They never settle a vote, and stay hidden while a
+  number of that form is in doubt.
+- **Live updates have no off switch.**
 - **A report never removes votes.** They stay counted, marked under review.
 - **Helpers have no accounts** and give no personal details. Only reviewers and
   admins sign in.
@@ -81,7 +92,7 @@ Would it fail loudly? Do not.
 
 - **Test:** settling and counting votes, checks on readings, comparing derived
   forms, replaced forms, X and helper rules, sign-in and permissions, hidden
-  numbers, the audit chain, stored originals, scraper parsing, public replies.
+  numbers, the audit chain, stored originals, public replies.
 - **Do not test:** plumbing, small helpers, mock calls, or libraries.
 - Coverage is not a goal.
 - Tests use real Postgres and storage. AI calls are always faked, so tests cost
@@ -137,7 +148,9 @@ own files.
 
 ## File size
 
-No source file over **450 lines**. Split it first. Lock files are exempt.
+No file over **250 lines**, tests, styles and SQL included. Split it by what it does,
+never by squeezing lines together. Only lock files and map data are exempt. CI fails on
+it in the lint step; check with `ops/check_lines.sh`.
 
 ## Git
 
@@ -155,3 +168,28 @@ No source file over **450 lines**. Split it first. Lock files are exempt.
 
 Change a command, path, setting or rule, and update the file that describes it in
 the same commit. `AGENTS.md` owns the rules; `CLAUDE.md` contains only `@AGENTS.md`.
+
+## Design rules (from the owner)
+Read these before touching any page. Check every one before you report.
+- One main thing per screen. Everything else is a tap away. If a person must search for what to do, it is wrong.
+- Design for a cheap phone first. Text at least 18 px, buttons at least 52 px tall, the photo of a number large.
+- Few words. Under 25 on the first view of a help screen. Say a thing once per page, never on every row.
+- Plain words a volunteer would say. No slogans, no filler, nothing that sounds written by AI.
+- No stock look: no grids of rounded cards, badges everywhere, gradients or tiny grey capitals.
+- Colours represent Kenya (black, red, green, white) and IEBC (leaf green). Colours only: never copy IEBC's logo, seal or layout. Candidates and parties never get a colour.
+- Count forms, not stations: "21 of 36 forms tallied". Use the words IEBC uses, because people know them: "Find your polling station", "Polling stations in Chewani", "registered voters", "valid votes". Always "polling station" in full.
+- "Tallied" means the votes on the form are in our tally, whether AI or volunteers read it. AI can make mistakes; volunteers correct them. Do not show how many volunteers confirmed. "Waiting to be tallied" means we have the form but its votes are not in the tally yet (AI is still reading it, or volunteers must settle a number); never "Waiting for people"; "missing" means we do not have the form. Never "checked" or "verified".
+- One "Votes" column. Never two totals side by side.
+- Explanations live on one page, the FAQ (`/faq`), linked in the menu and at the bottom of every page. Other pages do not explain words.
+- In progress bars, filled means tallied and empty means waiting or missing. It must be clear without colour.
+- The headline is "{first name} leads by about {n} votes" ("Sammy leads by about 25,400 votes"), with first and last names beside the two big numbers, and how much is tallied. Full names stand only in "All candidates" and on form pages. If candidates for the same seat share the first name, use the last name; if that is shared too, first and last name. Never say or hint that someone has won.
+- Look at your screens at 360 px as a first-time visitor would, before you call them done.
+- People know the name of the place where they vote (often a school, not always: never write "school name"), their ward and their county. They do not know station codes: never ask for one or show one on a public page. Codes belong in the downloads only.
+- The photo of a number is a small box with only that number, like a captcha, shown large. If the number is outside its box, show the whole row.
+- On a form page, keep the candidates and the totals in two separate sections.
+- Progress is a plain bar with words beside it. No symbols people must learn first.
+- Turnout grows as forms are tallied: "Turnout: 49%", from the votes and the registered voters of the same forms. Never divide by voters whose form is not in yet.
+- Round big numbers in headlines ("4.53 million"); tables and downloads are exact. Two different totals never look the same.
+- Our working copy of a photo is "normalized", never just "straightened". Always link to the original beside it.
+- Helping should feel like a game: a short reward after each number, bigger at milestones. It is the same for every answer, so it never hints whether one was right. No points for speed and no accuracy score. 50 levels, fast at first and slower later, points that keep counting, and a "Volunteer leaderboard" that shows only people who chose a name for it. Public pages say "volunteers", never "helpers".
+- Never write "so far". Cut every word that adds nothing: "currently", "please", "simply", "just". Read each sentence aloud with real numbers in it before keeping it. Our total is "the tally", not "the count".
