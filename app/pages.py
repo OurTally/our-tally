@@ -136,9 +136,9 @@ def inside_title(place: Place) -> str:
     return t(f"home.in_{last['kind']}", name=last["name"]) if last else t("home.choose_county")
 
 
-def to_stations(place: Place, address: str) -> str:
-    """The polling stations of a ward are on their own page."""
-    said = t("home.stations_in", name=place.path[-1]["name"])
+def to_stations(place: Place, address: str, count: int = 0) -> str:
+    """The polling stations of a ward are on their own page. `count`: the landing page only says how many there are."""
+    said = t("home.all_stations", n=count) if count else t("home.stations_in", name=place.path[-1]["name"])
     return f'<p><a class="button full" href="{escape(address)}">{escape(said)}</a></p>'
 
 

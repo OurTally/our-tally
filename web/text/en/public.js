@@ -142,6 +142,7 @@ export default {
 "home.others": "Other elections:",
 "home.where": "Where you are",
 "home.stations_in": "See each polling station in {name}",
+"home.all_stations": "See all {n} polling stations",
 "spread.all": "Show all {n}",
 "spread.others": "Others",
 "spread.share": "{share} of the votes there",

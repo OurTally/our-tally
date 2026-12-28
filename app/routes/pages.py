@@ -172,9 +172,13 @@ def results(request: Request, place: Place, at_home: bool = False) -> Response:
     links = pages.Links(["" if n in only else addresses.area(e, office, slugs[:n]) for n in range(len(slugs))],
                         [(addresses.area(e, o, slugs), t(f"office.{o}")) for o in offices(place.election["id"]) if o != office],
                         [(f"/{x['slug']}", x["name"]) for x in elections() if x["id"] != place.election["id"]])
+    below = ""
+    if len(slugs) == 3:  # the landing page of a by-election in one ward stays short: the list is on the ward's own page
+        below = pages.to_stations(place, f"{addresses.area(e, office, slugs)}#places", sum(far[k] for k in ("tallied", "waiting", "missing"))) \
+            if at_home else pages.to_stations(place, find_page.address(place))
     return show(request, "home", head, cache=FRESH, fills={
         "<!--area-->": pages.area_top(place, result, far, links), "<!--candidates-->": who_leads.candidates(result, f"/exports/{place.election['id']}.csv") if result else "",
-        "<!--places-->": pages.to_stations(place, find_page.address(place)) if len(slugs) == 3 else
+        "<!--places-->": below if len(slugs) == 3 else
         pages.inside(place, [(addresses.area(e, office, [*slugs, a["slug"]]), a["name"], a) for a in inner])})
 
 

@@ -127,7 +127,7 @@ function stations(box) {
   const rows = h("div", { class: "in-ward" });
   show(box, h("h2", {}, t("home.votes_where", { name: now.path[2].name })), rows);
   const fill = () => load(rows, async () => { await (await looking()).spread(); show(rows, look.stationRows()); });
-  if (rowsBefore) return fill(); // going back to a place in this list
+  if (rowsBefore || location.hash === "#places") return fill(); // going to a place in this list
   new IntersectionObserver((seen, watch) => { if (seen.some((x) => x.isIntersecting)) { watch.disconnect(); fill(); } }, { rootMargin: "600px" }).observe(box);
   return null;
 }
@@ -203,8 +203,13 @@ const areaRows = ({ path, next }) => next.map((a) =>
 function showInside({ path, next, beside }) {
   const last = path.at(-1), map = h("div", { id: "map" }), above = path.slice(0, 2);
   const colour = mapIn(map, path, path.length === 3 ? beside : next, (a) => address([...above, a]));
+  const landing = location.pathname === "/" && path.length === 3; // it stays short: the list is on the ward's own page
   $("#below").classList.toggle("ward", path.length === 3);
-  if (path.length === 3) {
+  $("#below").classList.toggle("landing", landing);
+  if (landing) {
+    const { tallied, waiting, missing } = forms();
+    show(inside, h("p", { class: "to-list" }, h("a", { class: "button full", href: `${address(path)}#places` }, t("home.all_stations", { n: tallied + waiting + missing }))), map);
+  } else if (path.length === 3) {
     const box = h("div");
     show(inside, now.result && box, map);
     if (now.result) inWard = stations(box);
@@ -217,4 +222,7 @@ function showInside({ path, next, beside }) {
   return colour;
 }
 
-load(top, start).then(samePlace);
+load(top, start).then(() => {
+  if (location.hash === "#places") $("h2", inside)?.scrollIntoView(); // the browser looked for it before the page was drawn
+  samePlace();
+});

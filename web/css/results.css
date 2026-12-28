@@ -100,7 +100,7 @@
 
 /* Before there are candidates, choosing a place comes first. */
 #below { display: flex; flex-direction: column; }
-#candidates:empty + .help-us, .ward .help-us { order: 1; }
+#candidates:empty + .help-us, .ward:not(.landing) .help-us { order: 1; }
 @media (max-width: 26em) { .seat ul { left: 0; } } /* as wide as the page, because the office may be at either side */
 @media (max-width: 759px) { .two li:has(.point) { grid-template-columns: minmax(0, 1fr); } }
 @media (min-width: 760px) {
@@ -134,7 +134,7 @@
   .places > h2 { grid-row: 3; margin-top: 2rem; font-size: 1.75rem; }
   .places > #map { grid-row: 4; }
   .places > .areas, .places > p { grid-row: 5; margin-top: 1.25rem; }
-  .places > :is(.long-list, div:has(> .in-ward)) { grid-area: 6 / 2 / 7 / 5; margin-top: 2.25rem; }
+  .places > :is(.long-list, .to-list, div:has(> .in-ward)) { grid-area: 6 / 2 / 7 / 5; margin-top: 2.25rem; }
   .ward .places > #map { grid-row: 3 / 6; margin-top: 2rem; }
   #below .help-us { grid-area: 7 / 2 / 8 / 5; }
   .places > .long-list .rows, .places > .rows:has(> :nth-child(13)) { columns: 3; }
