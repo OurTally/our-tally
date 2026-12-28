@@ -93,7 +93,7 @@ def test_a_decision_that_waits_shows_nowhere(site: Site) -> None:
     mark(site.web, v)
     decide(v, "candidate_1", {"candidate_1": val(271)}, "reviewer", "The photo says 271.")
     assert sql("SELECT value FROM proposed_results WHERE version_id = %s", v) == [{"value": 271}]
-    shown = everything(site, v)
+    shown = re.sub(r'"(seq|number)":\d+', "", everything(site, v))  # the log's own count may be 271 as well
     assert not re.search(r"(?<![0-9a-f])271(?![0-9a-f])", shown) and "photo says" not in shown
     form = site.form(v)
     assert (form["votes"][0]["value"], form["votes"][0]["under_review"]) == (45, True)

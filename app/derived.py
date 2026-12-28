@@ -26,7 +26,8 @@ def _printed_number(v: Value | None) -> int | None:
 
 
 def _same(b: Value, a: Value) -> bool:
-    return (b.value, b.mark) == (a.value, a.mark) or (b.mark == "dash_only" and a.mark == "written" and a.value == 0)
+    """An empty box and a dash both say that there is no number, so they do not differ."""
+    return b.says == a.says or (b.mark == "dash_only" and a.mark == "written" and a.value == 0)
 
 
 def _lock_b(c: Conn, version_id: str) -> Row | None:
@@ -209,6 +210,9 @@ def _compare_row(cells: Row, a: Row | None, fields: list[str]) -> tuple[str, lis
     differing = [f for f in readable if f not in a["values"] or not _same(printed[f], a["values"][f])]
     if "valid" in differing and checks.total_includes_rejected(a["values"]) and printed["valid"].value == checks.votes_cast(a["values"]):
         differing.remove("valid")  # IEBC took the rejected ballots out again, and we count it as they do
+    ours = a["values"]
+    if "valid" in differing and ours["valid"].value is None and "total" in ours and ours["total"].value == printed["valid"].value is not None:
+        differing.remove("valid")  # a station form has the valid votes twice, and the officer filled in one of the two
     if differing:
         return "differs", differing
     # A cell we could not read on the B form says nothing against the A form, but it is not a match either.

@@ -59,13 +59,27 @@ def test_rejected_votes_taken_out_of_the_valid_votes_are_no_difference() -> None
     assert ward.compared()[ward.codes[1]] == ("differs", ["valid"])
 
 
+def test_valid_votes_written_in_only_one_of_the_two_boxes_are_no_difference() -> None:
+    ward = Ward(settled=1)
+    with tx() as c:
+        c.execute("""UPDATE form_versions SET prep = prep || '{"empty_boxes": ["valid"]}' WHERE id = %s""", (ward.versions[1],))
+        assert settle_ai(c, ward.versions[1], 1, votes(valid=Value("", None, "blank")))
+    ward.read(ward.rows())
+    assert ward.compared()[ward.codes[1]] == ("matches", [])
+    ward.read([ward.rows()[0], (ward.codes[1], row(200, 60, 40, 101, 3)), ward.rows()[2]])
+    assert ward.compared()[ward.codes[1]] == ("differs", ["valid"])
+
+
 def test_a_dash_means_none_but_stays_a_dash(ward: Ward) -> None:
     ward.read(ward.rows(row(rejected=DASH)))
     assert ward.compared()[ward.codes[0]] == ("differs", ["rejected"]), "ours is 3"
     reviewer(ward.versions[0], "rejected", n(0))
     assert ward.compared()[ward.codes[0]] == ("matches", [])
     reviewer(ward.versions[0], "rejected", Value("", None, "blank"))
+    assert ward.compared()[ward.codes[0]] == ("matches", []), "neither has a number"
+    ward.read(ward.rows(row(rejected=n(0))))
     assert ward.compared()[ward.codes[0]] == ("differs", ["rejected"]), "a blank is not a zero"
+    ward.read(ward.rows(row(rejected=DASH)))
     with tx() as c:
         stored = c.execute("SELECT cells->'rejected' AS x FROM derived_rows WHERE version_id = %s AND row_code = %s",
                            (ward.b, ward.codes[0])).fetchone()  # fmt: skip
