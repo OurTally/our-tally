@@ -134,18 +134,18 @@ def find(form: Form, image: Image) -> Page:
         turn = ask_turn(form, image, turn)
     page = pages[turn]
     words = ocr.words(page, images.PHOTO)  # slower, for faint print
-    return with_tables(form, page, words) or Page(page, words, why="the number tables were not found", codes=printed_codes(page, words))
+    return with_tables(form, page, words, True) or Page(page, words, why="the number tables were not found", codes=printed_codes(page, words))
 
 
-def with_tables(form: Form, page: Image, words: list[Word]) -> Page | None:
-    """None when the tables are not there. A picture of two forms has tables, but nobody can say which form they are of."""
+def with_tables(form: Form, page: Image, words: list[Word], upright: bool = False) -> Page | None:
+    """None when the tables are not there. `upright`: every way to turn the page was tried, and this is the best one. A picture of two forms has tables, but nobody can say which form they are of."""
     if form.form_type.endswith("A"):
         several = ocr.several_forms(words, form.names.values(), page.shape)
         layout = find_tables(page, words, form.names) if form.names and not several else None
         table = layout.table if layout else None
     else:
         tables = station_table.find_station_tables(page, len(form.names))
-        if not tables:
+        if not tables and upright:  # on a page that lies sideways this would find tables that are not there
             straight = station_table.square(page)  # and without the pattern on the paper, whose lines look like rows
             if tables := station_table.find_station_tables(images.clean(straight), len(form.names)):
                 page = straight

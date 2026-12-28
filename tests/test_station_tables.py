@@ -65,3 +65,13 @@ def test_a_table_that_leans_is_squared_up(monkeypatch: pytest.MonkeyPatch) -> No
     assert not station_table.find_station_tables(leaning, 9)
     (table,) = station_table.find_station_tables(images.clean(station_table.square(leaning)), 9)
     assert len(table.rows) == 32
+
+
+def test_a_table_is_squared_up_only_on_the_page_that_is_upright(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Sideways, page 2 of that form seemed to hold a table of 10 rows, and the page was taken as it lay."""
+    monkeypatch.setattr(station_table, "ends_with_totals", lambda rows: True)
+    form: Any = SimpleNamespace(form_type="35B", names=dict.fromkeys(range(9), "X"))
+    page = drawn(0.02)
+    assert preprocess.with_tables(form, page, []) is None
+    found = preprocess.with_tables(form, page, [], True)
+    assert found and found.stations and len(found.stations.rows) == 32
