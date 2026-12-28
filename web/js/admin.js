@@ -5,6 +5,7 @@ import { sourcesPart } from "./admin-sources.js";
 import { $, api, h, load, message, num, sentence, show, t } from "./common.js";
 import { sessionsPart, suspectsPart } from "./sessions.js";
 import { askReason, asStaff, mySessionsPart } from "./staff.js";
+import { store } from "./store.js";
 import { addText } from "./text.js";
 
 addText(ADMIN);
@@ -25,6 +26,7 @@ function age(iso) {
 async function draw(note) {
   if (here === "elections") return electionsPage(box, note);
   const [o, settings] = await Promise.all([api("/admin/overview"), api("/admin/settings")]);
+  store.set("admin", true); // form pages then offer to tally a form again; the server still asks who it is
   const again = (text) => load(box, () => draw(text));
   const part = (title, ...content) => h("section", {}, h("h2", {}, t(title)), content);
   const pages = { now: () => h("div", { class: "sides" }, h("div", { class: "beside panel" },

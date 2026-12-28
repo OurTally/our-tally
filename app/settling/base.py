@@ -10,8 +10,7 @@ from app.jobs import LAST, enqueue
 OTHER_VOTE_FIELDS = ("total", "registered", "rejected", "objected", "disputed", "valid")
 COUNTED = ("ai_agreed", "people_confirmed", "under_review")
 READING = ("received", "preprocessed", "escalated")  # the AI is still working on it
-OWN_FLAGS = ("total_left_blank", "sums_differ", "total_includes_rejected", "over_register", "differs_from_register", "incomplete", "iebc_number_used",
-             "iebc_votes_used")
+OWN_FLAGS = ("total_left_blank", "sums_differ", "total_includes_rejected", "over_register", "differs_from_register", "incomplete")
 # Turnout and the limit on votes use the register, so the figure on the paper is shown but never waited for.
 REGISTERED = "registered"
 LIVE = "state IN ('open', 'reviewer') AND reason <> 'known'"

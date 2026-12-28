@@ -179,14 +179,10 @@ def _readings(c: Conn, ids: list[str], settled: dict[str, dict[str, Row]]) -> li
 BY = {"ai": "AI readings agreed", "people": "Decided by people", "reviewer": "Decided by a reviewer"}
 
 
-def _by(r: Row) -> str:
-    return "AI read this number two ways. The totals settled it" if r["settled_by"] == "ai" and r["task_id"] else BY[r["settled_by"]]
-
-
 def _decisions(c: Conn, ids: list[str], settled: dict[str, dict[str, Row]]) -> list[Row]:
     unsure = being_checked(c, ids)
     events: list[Row] = [
-        {"at": r["settled_at"], "kind": "settled", "version": v, "field": f, "text": f"{_by(r)}.",
+        {"at": r["settled_at"], "kind": "settled", "version": v, "field": f, "text": f"{BY[r['settled_by']]}.",
          "values": {f: cell(r)}} for v, fields in settled.items() for f, r in fields.items()]
     for r in c.execute("SELECT * FROM corrections WHERE version_id = ANY(%s)", (ids,)):
         if r["field"] in settled[r["version_id"]]:
@@ -199,6 +195,10 @@ def _decisions(c: Conn, ids: list[str], settled: dict[str, dict[str, Row]]) -> l
         events.append({"at": r["at"], "kind": "not_usable", "version": r["detail"]["version_id"],
                        "text": "A reviewer decided this file cannot be used. It is not counted.",
                        "reason": r["detail"].get("reason")})
+    for r in c.execute("""SELECT at, detail FROM audit_log WHERE action = 'form_retallied'
+                          AND detail->>'version_id' = ANY(%s)""", (ids,)):
+        events.append({"at": r["at"], "kind": "retallied", "version": r["detail"]["version_id"],
+                       "text": "We tallied this form again from the start.", "reason": r["detail"]["reason"]})
     return events
 
 

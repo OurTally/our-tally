@@ -26,13 +26,14 @@ These are the owner's decisions. Do not change them without asking.
 - **Forms are public.** Show them in full. Never hide or blur anything on them.
 - **Blank is never zero.** Keep what was written, the value and the mark apart.
 - **Never change a number to make sums agree.** Faults on the paper are flags.
-- **One exception, for a number AI read two ways:** when every AI reading of one candidate's votes says one of two numbers, two
-  models saw the same one, and it fits both the officer's total and IEBC's own (B) form, take it and flag the form
-  (`iebc_number_used`): it is no check on IEBC any more. Never against a reviewer or 5 volunteers, or while a report is open.
+- **We tally without IEBC's sums.** A form is settled from its own paper only, as if IEBC's B and C forms did not exist. Those are
+  compared with our tally afterwards. A difference asks people to look at our number again; it never picks one.
+- **An admin can ask for a form to be tallied again.** Every earlier answer about its votes is set aside, also from volunteers and
+  reviewers, and the form starts from nothing. The reason and the old answers are public.
 - **An officer who added wrongly:** the total is what the candidates' votes add up to, as IEBC does it. When two models read both
   pictures alike, no digit may be lost and the sum is the only fault, tally those votes at once, keep the written total, and flag
-  the form (`sums_differ`). With weaker readings IEBC's own (B) form must have the same votes (`iebc_votes_used`), or a reviewer
-  decides. Ask volunteers only where a digit may be lost.
+  the form (`sums_differ`). With weaker readings a reviewer decides. Ask
+  volunteers only where a digit may be lost.
 - **Rejected votes added to the total** (a common officer's mistake): do as IEBC does. When
   two models agree on every number and the only fault is that a total equals the candidates'
   votes plus the rejected votes, tally the candidates' votes, keep the written total, and flag

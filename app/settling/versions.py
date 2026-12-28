@@ -11,6 +11,7 @@ from app.settling.base import (
     LIVE,
     NOT_USABLE,
     OWN_FLAGS,
+    READING,
     is_rejected,
     lock_version,
     public,
@@ -164,6 +165,23 @@ def reprocess(c: Conn, version_id: str, reason: str) -> int:
         c.execute("UPDATE reports SET task_id = %s WHERE task_id = %s", (task_id, t["id"]))
     _refresh(c, v)
     return generation
+
+
+def retally(c: Conn, version_id: str, reason: str) -> int | None:
+    """An admin asks for a form to be tallied again as if it had just arrived: also what volunteers and reviewers decided about
+    its votes is set aside. Everything stays in the public log, with `reason`. The form is not counted until it settles again,
+    and AI may spend on it what a new form may (app/workers/spending.py). An open report still gets its answer.
+    None: the form was replaced or rejected, or AI is already reading it."""
+    v = lock_version(c, version_id)
+    if v is None or is_rejected(v) or v["votes_status"] in READING:
+        return None
+    fields = vote_fields(c, version_id)
+    typed = {f: public(r["read"]) for f, r in saved_rows(c, "field_results", version_id).items() if f in fields and r["settled_by"] != "ai"}
+    c.execute("DELETE FROM proposed_results WHERE version_id = %s", (version_id,))
+    c.execute("DELETE FROM field_results WHERE version_id = %s AND field = ANY(%s) AND settled_by <> 'ai'", (version_id, fields))
+    c.execute("UPDATE form_versions SET over_approved = NULL, prep = prep - 'wrong_sum' WHERE id = %s", (version_id,))
+    audit(c, "admin", "form_retallied", {"version_id": version_id, "reason": reason, "removed": typed})
+    return reprocess(c, version_id, reason)
 
 
 def _unanswered(c: Conn, v: Row) -> list[Row]:

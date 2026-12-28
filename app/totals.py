@@ -46,7 +46,7 @@ def _seat_totals(s: Row) -> Row:
 
 # The last change to what is counted or checked, over every file the station forms ever had. Quiet spot checks do not
 # count: nothing changes in public until they are answered.
-CHANGES = """('form_received', 'form_replaced', 'form_not_usable', 'form_usable_again', 'settled', 'corrected', 'read_again', 'files_swapped',
+CHANGES = """('form_received', 'form_replaced', 'form_not_usable', 'form_usable_again', 'settled', 'corrected', 'read_again', 'form_retallied', 'files_swapped',
   'register_changed')"""
 CHANGED = f"""SELECT greatest(
     (SELECT max(at) FROM audit_log WHERE detail->>'version_id' {{of_these}} AND action IN {CHANGES}),

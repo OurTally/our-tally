@@ -20,7 +20,6 @@ from app.settling.base import (
     set_status,
     setting,
     vote_fields,
-    wrong_sum_accepted,
 )
 
 
@@ -78,10 +77,6 @@ def update_form(c: Conn, v: Row, fields: list[str], approved: bool = False) -> N
             faults = [f for f in faults if f != "sums_differ"]  # not the paper's fault until people have confirmed it
         if "registered" in rows and rows["registered"]["settled_by"] == "ai":
             faults = [f for f in faults if f != "differs_from_register"]  # nor this
-        if any(r["settled_by"] == "ai" and r["task_id"] for r in rows.values()):  # see splitting.py
-            faults = [*faults, "iebc_number_used"]
-        if wrong_sum_accepted(v, read) and v["prep"].get("iebc_votes_used", True):
-            faults = [*faults, "iebc_votes_used"]
         flags = [*faults, *(f for f in v["flags"] if f not in OWN_FLAGS)]
         c.execute("UPDATE form_versions SET flags = %s WHERE id = %s", (flags, version_id))
 
@@ -100,7 +95,7 @@ def update_form(c: Conn, v: Row, fields: list[str], approved: bool = False) -> N
         ("whole_form" in live and _is_challenge(live["whole_form"]), [*(f for f, t in live.items() if _is_challenge(t)), *proposed],
          version_id, fields),
     )
-    if v["votes_status"] in COUNTED or status in (*COUNTED, "needs_people"):  # a B form may settle the last doubt
+    if v["votes_status"] in COUNTED or status in COUNTED:
         derived.refresh_for_station(c, v["station_id"], v["seat_id"])
 
 

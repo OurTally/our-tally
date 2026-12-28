@@ -145,8 +145,8 @@ def test_6_helpers_agree_and_disagree(world: World) -> None:
     assert (s["tallied"], s["numbers"]["candidate_1"]["value"], s["asked"]) == (True, 34, {"candidate_2"})
     for n in (AI_UNSURE, SMALL_PHOTO, EMPTY_BOX, WARD_DIFFERS):
         assert (world.state(n, m)["votes_status"], world.state(n, m)["tallied"]) == ("people_confirmed", True), n
-    bad_sum = world.state(BAD_SUM, m)  # the ward form has the same votes, so nobody was asked
-    assert (bad_sum["votes_status"], bad_sum["tallied"], bad_sum["flags"]) == ("ai_agreed", True, ["sums_differ", "iebc_votes_used"])
+    bad_sum = world.state(BAD_SUM, m)  # the ward form has the same votes, which settles nothing: volunteers were asked
+    assert (bad_sum["votes_status"], bad_sum["tallied"], bad_sum["flags"]) == ("people_confirmed", True, ["sums_differ"])
     assert world.state(OTHER_REGISTER, m)["numbers"]["registered"] == {"mark": "being_checked"}, "the page shows the register's own"
     assert world.state(EMPTY_BOX, m)["numbers"]["candidate_4"]["mark"] == "blank"
     with_reviewer = {(m.versions[t["version_id"]]["sha256"], t["field"]) for t in m.live if t["state"] == "reviewer"}

@@ -2,7 +2,6 @@
 import pytest
 from derived_kit import Ward, row
 from settle_kit import (
-    answers,
     n,
     people,
     read_by,
@@ -43,25 +42,15 @@ def ward() -> Ward:
     return Ward(settled=0)
 
 
-@pytest.mark.parametrize("ward_form_first", [False, True])
-def test_the_votes_are_tallied_when_iebc_has_the_same(ward: Ward, ward_form_first: bool) -> None:
-    if ward_form_first:
-        ward.read(ward.rows())
+def test_iebcs_form_never_settles_ours(ward: Ward) -> None:
     v = asked(ward)
-    if not ward_form_first:
-        assert set(tasks(v, "reviewer")) == DOUBTS and not tasks(v), "no volunteer is asked"
-        ward.read(ward.rows())
-    assert (tasks(v), tasks(v, "reviewer"), version(v)["votes_status"], tally(ward)) == ({}, {}, "ai_agreed", 60)
-    assert value(v, "total") == value(v, "valid") == 101, "as written"
-    assert version(v)["flags"] == ["sums_differ", "iebc_votes_used"]
-    assert ward.compared()[ward.codes[0]] == ("matches", [])
-
-
-@pytest.mark.parametrize("printed", [row(200, 61, 40, 101, 3), row(200, 59, 41, 100, 3), row(200, 60, 40, 101, 3)])
-def test_never_when_iebc_has_something_else(ward: Ward, printed: dict[str, Value]) -> None:
-    v = asked(ward)
-    ward.read(ward.rows(printed))
-    assert set(tasks(v, "reviewer")) == DOUBTS and version(v)["votes_status"] == "needs_people"
+    ward.read(ward.rows())  # it has the same votes
+    assert set(tasks(v, "reviewer")) == DOUBTS and not tasks(v) and version(v)["votes_status"] == "needs_people"
+    reviewer(v, "candidate_1", n(60))
+    reviewer(v, "candidate_2", n(40))
+    while open_ := tasks(v):  # then the totals, which nobody but AI has read
+        people(v, next(iter(open_)), n(101))
+    assert (tally(ward), version(v)["flags"]) == (60, ["sums_differ"])
 
 
 def test_two_models_that_read_both_pictures_alike_are_enough(ward: Ward) -> None:
@@ -129,16 +118,7 @@ def test_a_volunteer_who_saw_something_else_is_not_passed_over(ward: Ward) -> No
         c.execute("UPDATE tasks SET state = 'open' WHERE version_id = %s", (v,))
     people(v, "candidate_1", n(61))
     ward.read(ward.rows())
-    assert value(v, "candidate_1") == 61 and "iebc_votes_used" not in version(v)["flags"]
-
-
-@pytest.mark.parametrize(("typed", "tallied"), [(60, 60), (61, 0)])
-def test_answers_that_do_not_count_yet_matter_only_when_they_differ(ward: Ward, typed: int, tallied: int) -> None:
-    v = asked(ward)
-    with tx() as c:
-        answers(c, tasks(v, "reviewer")["candidate_1"]["id"], {"candidate_1": n(typed)}, 1, counts=False)
-    ward.read(ward.rows())
-    assert tally(ward) == tallied and ("iebc_votes_used" in version(v)["flags"]) == bool(tallied)
+    assert value(v, "candidate_1") == 61
 
 
 def test_a_marked_number_stays_with_people(ward: Ward) -> None:
@@ -149,7 +129,8 @@ def test_a_marked_number_stays_with_people(ward: Ward) -> None:
 
 
 def test_a_later_decision_ends_it(ward: Ward) -> None:
-    v = asked(ward)
-    ward.read(ward.rows())
+    v = asked(ward, WRONG_SUM)
+    with tx() as c:
+        assert settle.settle_wrong_sum(c, v)
     reviewer(v, "candidate_1", n(61))
     assert value(v, "candidate_1") == 61 and version(v)["flags"] == [] and tally(ward) == 61

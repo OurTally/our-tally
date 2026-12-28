@@ -14,6 +14,11 @@ from app.workers.steps import NotNow, setting, why_paused
 REMARKS_SHARE = 0.5  # of the money for a day: once half is spent, on anything, the rest is only for votes
 
 
+# When an admin asks for a form to be tallied again, it may cost as much as a new one: what it cost before no longer counts.
+SINCE = """at > coalesce((SELECT max(l.at) FROM audit_log l WHERE l.detail->>'version_id' = version_id
+                          AND l.action = 'form_retallied'), '-infinity')"""
+
+
 class NoAnswers(TryAgain):
     """Calls to this model got no answer. What they may have cost leaves no room for another one now."""
 
@@ -37,10 +42,10 @@ def reserve(form: Form, step: str, model: Model, usd: float) -> int:
         if today + usd > most:
             raise Paused("today's spending limit is reached", openrouter.FREE)
         spent = c.execute(  # one call without an answer does not hold up the form, nor do those of another model
-            """SELECT coalesce(sum(usd) FILTER (WHERE billed_to <> 'unknown'), 0) AS form, coalesce(sum(usd) FILTER (WHERE lost)
+            f"""SELECT coalesce(sum(usd) FILTER (WHERE billed_to <> 'unknown'), 0) AS form, coalesce(sum(usd) FILTER (WHERE lost)
                  - max(usd) FILTER (WHERE lost), 0) AS unsure FROM (SELECT usd, billed_to, billed_to = 'unknown'
                  AND model = %s AND at > now() - interval '1 hour' AS lost FROM costs WHERE version_id = %s
-                 AND (%s OR pass <> 'remarks')) x""",  # what the remarks cost never keeps a vote from being read
+                 AND (%s OR pass <> 'remarks') AND {SINCE}) x""",  # what the remarks cost never keeps a vote from being read
             (model.name, form.version_id, remarks)).fetchone()
         assert spent
         left = limit(form) - usd - float(spent["form"])
@@ -83,7 +88,7 @@ def _add(c: Conn, usd: Decimal) -> None:
 def _hangs(c: Conn, form: Form, model: Model, remarks: bool) -> bool:
     """Several calls for this form got no answer while the same model did answer about other forms."""
     row = c.execute(
-        """SELECT count(*) AS n FROM costs u WHERE version_id = %s AND model = %s AND billed_to = 'unknown'
+        f"""SELECT count(*) AS n FROM costs u WHERE version_id = %s AND model = %s AND billed_to = 'unknown' AND {SINCE}
              AND (%s OR pass <> 'remarks') AND EXISTS (
              SELECT 1 FROM costs o WHERE o.model = u.model AND o.version_id <> u.version_id AND o.ok
              AND (%s OR o.pass <> 'remarks')

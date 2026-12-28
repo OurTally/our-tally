@@ -212,6 +212,17 @@ def restart(version_id: str, body: Reason, admin: Admin) -> Row:
     return {"version_id": version_id, "generation": generation}
 
 
+@router.post("/admin/versions/{version_id}/retally")
+def retally(version_id: str, body: Reason, admin: Admin) -> Row:
+    """Tally one form again from the start. Every earlier answer is set aside, and its votes leave the tally until it is settled."""
+    with tx() as c:
+        must_be_open(c, version_id)
+        generation = settle.retally(c, version_id, body.reason)
+        if generation is None:
+            fail(409, "out_of_date", "This form was replaced, or is already being read again.")
+    return {"version_id": version_id, "generation": generation}
+
+
 class Account(Reason):
     active: bool | None = None
     new_secret: bool = False

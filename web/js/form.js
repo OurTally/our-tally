@@ -5,6 +5,7 @@ import { numberLists, remarks, totals, votes } from "./form-numbers.js";
 import { marksList, withoutCodes, wrongButton } from "./report.js";
 import FORMS from "../text/en/forms.js";
 import { samePlace } from "./back.js";
+import { store } from "./store.js";
 import { addText } from "./text.js";
 
 addText(FORMS);
@@ -24,6 +25,8 @@ load(box, async () => {
   const changes = h("details", {}, h("summary", {}, t("form.history")),
     marksList(form.marks, (field) => rows.find((r) => r.field === field)?.label ?? fieldName(field)), story);
   changes.addEventListener("toggle", () => { if (changes.open && !story.hasChildNodes()) load(story, () => history(story, form)); });
+  const again = store.get("admin", false) && usable(form) && !derived && h("div");
+  if (again) import("./retally.js").then((x) => show(again, x.retallyButton(form.version)), console.error);
   show(box, h("div", { class: "sides photo" }, h("div", {},
     h("h1", {}, place),
     h("p", { class: "under-title" }, [title, form.station?.streams > 1 && t("station.stream_of", { n: form.station.stream, all: form.station.streams })].filter(Boolean).join(". ")),
@@ -38,7 +41,7 @@ load(box, async () => {
     h("div", { class: "beside" }, photo(form, label),
       !form.counts?.registered && form.station?.registered_voters > 0 && h("p", {}, t("station.voters", { n: form.station.registered_voters }))),
     h("div", { class: "then" }, !form.compared && [numberLists(form, hidden), remarks(form.remarks)], h("div", { class: "after-form" },
-      usable(form) && wrongButton(form.version, rows.filter((r) => r.field)),
+      h("div", { class: "actions" }, usable(form) && wrongButton(form.version, rows.filter((r) => r.field)), again),
       h("details", {}, h("summary", {}, t("form.source")),
         h("p", {}, t("form.fetched", { time: when(form.fetched_at) }), " ", webLink(form.source_url) && h("a", { href: form.source_url, rel: "noopener" }, t("form.at_iebc"))),
         h("p", {}, t("form.file_code"), " ", h("span", { class: "code" }, form.image?.sha256), h("br"), t("form.file_code_means"))),
