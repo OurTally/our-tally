@@ -12,12 +12,13 @@ work AS (
     count(*) FILTER (WHERE state = 'flagged') AS flags, count(*) FILTER (WHERE state = 'expired') AS expired,
     percentile_cont(0.5) WITHIN GROUP (ORDER BY extract(epoch FROM answered_at - created_at))
       FILTER (WHERE state = 'answered') AS seconds_each
-  FROM claims WHERE session_id IS NOT NULL GROUP BY session_id),
+  FROM claims WHERE session_id IN (SELECT id FROM s) GROUP BY session_id),
 wrong AS (       -- answers on real items that differ from what was finally decided
   SELECT cl.session_id, count(*) AS overruled FROM claims cl JOIN tasks t ON t.id = cl.task_id
-  WHERE cl.state = 'answered' AND t.reason <> 'known' AND t.state IN ('agreed', 'resolved') AND EXISTS (
+  WHERE cl.session_id IN (SELECT id FROM s) AND cl.state = 'answered' AND t.reason <> 'known' AND t.state IN ('agreed', 'resolved') AND EXISTS (
     SELECT 1 FROM jsonb_each(cl.answer) a WHERE t.result ? a.key
-      AND (a.value->>'mark', a.value->>'value') IS DISTINCT FROM (t.result->a.key->>'mark', t.result->a.key->>'value'))
+      AND (replace(a.value->>'mark', 'dash_only', 'blank'), coalesce(a.value->>'value', upper(a.value->>'as_written')))   -- codes and text have no value
+        IS DISTINCT FROM (replace(t.result->a.key->>'mark', 'dash_only', 'blank'), coalesce(t.result->a.key->>'value', upper(t.result->a.key->>'as_written'))))
   GROUP BY cl.session_id),
 twins AS (       -- different cookies with the same network and browser
   SELECT network_sha, agent_sha, count(DISTINCT helper_id) AS cookies FROM s GROUP BY network_sha, agent_sha),

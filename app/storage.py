@@ -23,7 +23,9 @@ def client() -> "S3Client":
         aws_access_key_id=settings.s3_access_key,
         aws_secret_access_key=settings.s3_secret_key,
         region_name=settings.s3_region,
-        config=Config(s3={"addressing_style": "path"}, retries={"max_attempts": 4, "mode": "standard"}),
+        # Storage that hangs must not keep requests waiting for minutes. The jobs try again by themselves.
+        config=Config(s3={"addressing_style": "path"}, connect_timeout=3, read_timeout=20,
+                      retries={"total_max_attempts": 2, "mode": "standard"}),
     )
 
 
@@ -31,10 +33,14 @@ def sha256(data: bytes) -> str:
     return hashlib.sha256(data).hexdigest()
 
 
+def name_of(data: bytes, media_type: str) -> tuple[str, str]:
+    digest = sha256(data)
+    return digest, f"originals/{digest}.{EXTENSIONS[media_type]}"
+
+
 def put_original(data: bytes, media_type: str) -> tuple[str, str]:
     """Store exact bytes once. Returns (sha256, key)."""
-    digest = sha256(data)
-    key = f"originals/{digest}.{EXTENSIONS[media_type]}"
+    digest, key = name_of(data, media_type)
     try:
         client().put_object(Bucket=settings.s3_bucket, Key=key, Body=data, ContentType=media_type, IfNoneMatch="*")
     except ClientError as e:
