@@ -6,7 +6,7 @@ from typing import NamedTuple
 import cv2
 import numpy as np
 
-from app.workers.images import Image, grey
+from app.workers.images import Image, grey, shrink
 from app.workers.ocr import near, run
 
 ROWS = 40  # at most this many stations in one picture, and in one answer: a longer one takes minutes, and breaks off
@@ -34,6 +34,23 @@ def ruled(page: Image) -> tuple[Image, Image]:
     level = cv2.morphologyEx(cv2.dilate(dark, np.ones((3, 1), np.uint8)), cv2.MORPH_OPEN, np.ones((1, across), np.uint8))
     upright = cv2.morphologyEx(cv2.dilate(dark, np.ones((1, 3), np.uint8)), cv2.MORPH_OPEN, np.ones((down, 1), np.uint8))
     return level, upright
+
+
+def square(page: Image) -> Image:
+    """A level page whose upright lines lean, as some scanners leave it: push the rows sideways until those lines stand
+    straight. No turn of the page can do that. The page is returned as it is when they do not lean."""
+    small = shrink(ruled(page)[1], 1600)
+    lines = cv2.HoughLinesP(small, 1, np.pi / 1800, 100, minLineLength=small.shape[0] // 8, maxLineGap=8)
+    if lines is None or len(lines) < 5:
+        return page
+    x0, y0, x1, y1 = lines.reshape(-1, 4).astype(float).T
+    long = np.abs(y1 - y0) > 10 * np.abs(x1 - x0)
+    lean = float(np.median((x1 - x0)[long] / (y1 - y0)[long])) if long.any() else 0.0
+    h, w = page.shape[:2]
+    if abs(lean) * h < 4:
+        return page
+    m = np.array([[1, -lean, lean * h / 2], [0, 1, 0]])
+    return cv2.warpAffine(page, m, (w, h), flags=cv2.INTER_CUBIC, borderMode=cv2.BORDER_REPLICATE)
 
 
 def middles(share: Image, least: float, gap: int) -> list[int]:

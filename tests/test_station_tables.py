@@ -3,6 +3,7 @@ from itertools import pairwise
 from types import SimpleNamespace
 from typing import Any
 
+import cv2
 import numpy as np
 import pytest
 
@@ -43,3 +44,24 @@ def test_pages_are_read_up_to_the_totals_and_a_missing_end_fails_the_gate(
     first: Any = 0
     found = preprocess.find_all(form, b"", first, len(pages))
     assert len(found) == read and any(p.why for p in found) != whole
+
+
+def drawn(lean: float) -> np.ndarray:
+    """A table of 30 stations and 9 candidates on a page whose upright lines lean, as some scanners leave it."""
+    page = np.full((2400, 1700, 3), 255, np.uint8)
+    rows, columns = [200, 340, *range(370, 370 + 30 * 30, 30)], [100, 300, 600, *range(700, 700 + 11 * 80, 80)]
+    for y in rows:
+        cv2.line(page, (columns[0], y), (columns[-1], y), (0, 0, 0), 2)
+    for x in columns:
+        cv2.line(page, (x, rows[0]), (x, rows[-1]), (0, 0, 0), 2)
+    return cv2.warpAffine(page, np.array([[1, lean, 0], [0, 1, 0]], float), (1700, 2400), borderValue=(255, 255, 255))
+
+
+def test_a_table_that_leans_is_squared_up(monkeypatch: pytest.MonkeyPatch) -> None:
+    """The Form 35B of Mbeere North, 27 November 2025: its rows were level while its columns leaned."""
+    monkeypatch.setattr(station_table, "ends_with_totals", lambda rows: True)
+    straight, leaning = drawn(0), drawn(0.02)
+    assert station_table.square(straight) is straight and len(station_table.find_station_tables(straight, 9)) == 1
+    assert not station_table.find_station_tables(leaning, 9)
+    (table,) = station_table.find_station_tables(images.clean(station_table.square(leaning)), 9)
+    assert len(table.rows) == 32

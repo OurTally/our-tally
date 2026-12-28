@@ -145,6 +145,10 @@ def with_tables(form: Form, page: Image, words: list[Word]) -> Page | None:
         table = layout.table if layout else None
     else:
         tables = station_table.find_station_tables(page, len(form.names))
+        if not tables:
+            straight = station_table.square(page)  # and without the pattern on the paper, whose lines look like rows
+            if tables := station_table.find_station_tables(images.clean(straight), len(form.names)):
+                page = straight
         several, layout, table = len(tables) > 1, None, tables[0].box if tables else None
     if several:
         return Page(page, words, why=SEVERAL, codes=printed_codes(page, words))
