@@ -29,6 +29,9 @@ def crossed_out(page: Image, b: Block) -> dict[str, list[str]]:
     for x0, y0, x1, y1 in (segments.reshape(-1, 4) if segments is not None else ()):
         low, high = sorted((y0, y1))
         crossed = [field for field, y in zip(b.fields, middles, strict=True) if low < y - 0.35 * PITCH and high > y + 0.4 * PITCH]
+        if len(crossed) > 1 and _out_at_side(x0 if y0 == high else x1, pen.shape[1]):
+            crossed += [field for field, y in zip(b.fields, middles, strict=True)
+                        if field not in crossed and low < y - 0.35 * PITCH and high > y + 0.25 * PITCH]
         inner = [(int(y - 0.35 * PITCH), int(y + 0.35 * PITCH)) for field, y in zip(b.fields, middles, strict=True) if field in crossed]
         if len(crossed) > 1 and _take_out(rest, pen, print_, (x0, y0), (x1, y1), inner):
             for field in crossed:
@@ -46,10 +49,16 @@ def crossed_out(page: Image, b: Block) -> dict[str, list[str]]:
     return out
 
 
+def _out_at_side(x: int, width: int) -> bool:
+    """Whether the lower end of a line is at the side of the boxes. There it may leave the last one before its lower border."""
+    return not 0.1 * PITCH < x < width - 0.1 * PITCH
+
+
 def _written(x: int, y: int, w: int, h: int, width: int) -> bool:
     """Not a speck, and not what is left of a printed line: flat and next to the border, or on the edge itself.
     `y` is from the middle of the row."""
-    printed = (h <= 3 and w < 0.35 * PITCH and abs(y) > 0.41 * PITCH) or x + w <= 0.05 * PITCH or x >= width - 0.05 * PITCH
+    sliver = h <= 3 and ((w < 0.35 * PITCH and abs(y) > 0.41 * PITCH) or (w > 0.9 * PITCH and abs(y) > 0.35 * PITCH))  # no digit is so wide
+    printed = sliver or x + w <= 0.05 * PITCH or x >= width - 0.05 * PITCH
     return max(w, h) > 0.07 * PITCH and not printed
 
 

@@ -185,14 +185,14 @@ Read these before touching any page. Check every one before you report.
 - One "Votes" column. Never two totals side by side.
 - Explanations live on one page, the FAQ (`/faq`), linked in the menu and at the bottom of every page. Other pages do not explain words.
 - In progress bars, filled means tallied and empty means waiting or missing. It must be clear without colour.
-- The headline is "{first name} leads by about {n} votes" ("Sammy leads by about 25,400 votes"), with first and last names beside the two big numbers, and how much is tallied. Full names stand only in "All candidates" and on form pages. If candidates for the same seat share the first name, use the last name; if that is shared too, first and last name. Never say or hint that someone has won.
+- The headline is "{first name} leads by {n} votes" ("Sammy leads by 25,412 votes"), with first and last names beside the two big numbers, and how much is tallied. Full names stand only in "All candidates" and on form pages. If candidates for the same seat share the first name, use the last name; if that is shared too, first and last name. Never say or hint that someone has won.
 - Look at your screens at 360 px as a first-time visitor would, before you call them done.
 - People know the name of the place where they vote (often a school, not always: never write "school name"), their ward and their county. They do not know station codes: never ask for one or show one on a public page. Codes belong in the downloads only.
 - The photo of a number is a small box with only that number, like a captcha, shown large. If the number is outside its box, show the whole row.
 - On a form page, keep the candidates and the totals in two separate sections.
 - Progress is a plain bar with words beside it. No symbols people must learn first.
 - Turnout grows as forms are tallied: "Turnout: 49%", from the votes and the registered voters of the same forms. Never divide by voters whose form is not in yet.
-- Round big numbers in headlines ("4.53 million"); tables and downloads are exact. Two different totals never look the same.
+- Humanize big numbers in headlines, from 100,000 up: "200K", "4.52M". Never round up, never write "about". Smaller numbers, tables and downloads are exact. Two different totals never look the same.
 - Our working copy of a photo is "normalized", never just "straightened". Always link to the original beside it.
 - Helping should feel like a game: a short reward after each number, bigger at milestones. It is the same for every answer, so it never hints whether one was right. No points for speed and no accuracy score. 50 levels, fast at first and slower later, points that keep counting, and a "Volunteer leaderboard" that shows only people who chose a name for it. Public pages say "volunteers", never "helpers".
 - Never write "so far". Cut every word that adds nothing: "currently", "please", "simply", "just". Read each sentence aloud with real numbers in it before keeping it. Our total is "the tally", not "the count".

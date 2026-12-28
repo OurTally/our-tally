@@ -1,13 +1,15 @@
 """What the headline must say for these votes. The script (flows.py) and the server (tests/test_pages.py) are held to the
 same words, because a wrong headline shows a wrong result."""
 CASES: list[tuple[list[int], str, list[str]]] = [
-    ([4526914, 4318207, 5], "leads by about 209,000 votes", ["4,526,914 votes", "4,318,207 votes"]),
+    ([4526914, 4318207, 5], "leads by 208.7K votes", ["4,526,914 votes", "4,318,207 votes"]),
     ([4526914, 4526913, 5], "leads by 1 vote", ["4,526,914 votes", "4,526,913 votes"]),
     ([1427, 1352], "leads by 75 votes", ["1,427 votes", "1,352 votes"]),
-    ([45120, 23050], "leads by about 22,100 votes", ["45,120 votes", "23,050 votes"]),
-    ([999999, 5], "leads by 1.00 million votes", ["999,999 votes", "5 votes"]),
-    ([20005, 5], "leads by about 20,000 votes", ["20,005 votes", "5 votes"]),
-    ([22055, 5], "leads by about 22,100 votes", ["22,055 votes", "5 votes"]),
+    ([45120, 23050], "leads by 22,070 votes", ["45,120 votes", "23,050 votes"]),
+    ([999999, 5], "leads by 999.9K votes", ["999,999 votes", "5 votes"]),
+    ([200005, 5], "leads by 200K votes", ["200,005 votes", "5 votes"]),
+    ([1000005, 5], "leads by 1M votes", ["1,000,005 votes", "5 votes"]),
+    ([20005, 5], "leads by 20,000 votes", ["20,005 votes", "5 votes"]),
+    ([22055, 5], "leads by 22,050 votes", ["22,055 votes", "5 votes"]),
     ([700, 700, 5], "Achieng and Barasa have 700 votes each", []),
     ([700, 700, 700], "3 candidates have 700 votes each", []),
     ([700], "is the only candidate, with 700 votes", []),

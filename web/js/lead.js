@@ -3,15 +3,14 @@ import { firstAndLast, shortName } from "./called.js";
 import { bar, h, num, t, when } from "./common.js";
 import { drawn } from "./pen.js";
 
-/** A number for a headline: 4.53 million, about 209,000, or exact below 10,000. Tables always show the exact number. */
-function rounded(n) {
-  if (n < 10000) return { text: num(n) };
-  const step = 10 ** (String(n).length - 3), near = Math.round(n / step) * step;
-  return near >= 1e6 ? { text: (near / 1e6).toFixed(2), million: true } : { text: num(near), about: true };
+/** A number for a headline: 4.52M, 208.7K, or exact below 100,000. Cut, never rounded up. Tables always show the exact number. */
+function humanized(n) {
+  if (n < 1e5) return { text: num(n), unit: "" };
+  return n < 1e6 ? { text: String(Math.floor(n / 100) / 10), unit: "thousand" } : { text: String(Math.floor(n / 1e4) / 100), unit: "million" };
 }
 export function inWords(n) {
-  const { text, million, about } = rounded(n);
-  return million ? t("number.million", { n: text }) : about ? t("number.about", { n: text }) : text;
+  const { text, unit } = humanized(n);
+  return unit ? text + t(`number.${unit}`) : text;
 }
 
 /** A share of the votes. 0 and 100 are only said when they are exact. app/words.py says the same. */
@@ -60,9 +59,9 @@ function headline(rows, forms) {
 export function lead(result, rows) {
   const two = rows.length > 1 && rows[0].votes > rows[1].votes ? rows.slice(0, 2) : []; // in a tie the headline has the number
   const all = sum(rows);
-  let totals = two.map((c) => (c.votes === null ? { text: "–" } : rounded(c.votes)));
-  const same = two.length > 0 && totals[0].text === totals[1].text && totals[0].million === totals[1].million;
-  if (same) totals = two.map((c) => ({ text: num(c.votes) })); // the headline names a lead, so the numbers must show it
+  let totals = two.map((c) => (c.votes === null ? { text: "–", unit: "" } : humanized(c.votes)));
+  const same = two.length > 0 && totals[0].text === totals[1].text && totals[0].unit === totals[1].unit;
+  if (same) totals = two.map((c) => ({ text: num(c.votes), unit: "" })); // the headline names a lead, so the numbers must show it
   return [
     h("p", { class: "headline" }, headline(rows, result.forms_total - result.missing)),
     two.length > 0 && h("ol", { class: totals.some((x) => x.text.length > 5) ? "two long" : "two" }, two.map((c, i) => h("li", {},
@@ -73,10 +72,9 @@ export function lead(result, rows) {
     two.length > 0 && compared(rows) && line([two[0].votes, two[1].votes, all - two[0].votes - two[1].votes]),
     result.tallied > 0 && h("p", { class: "off" }, t("home.not_official"), result.updated_at && ` ${t("home.updated", { time: when(result.updated_at) })}`)];
 }
-function numeral({ text, million, about }) {
+function numeral({ text, unit }) {
   const [whole, part] = text.split("."), draw = (digits) => drawn(0, { text: digits, hidden: true });
-  const small = (name) => h("small", { "aria-hidden": "true" }, t(name));
-  return [about && small("number.about_only"), draw(whole), part && [h("i", { class: "point" }), draw(part)], million && small("number.million_only")];
+  return [draw(whole), part && [h("i", { class: "point" }), draw(part)], unit && h("small", { "aria-hidden": "true" }, t(`number.${unit}`))];
 }
 
 /** How much is tallied. Percent is rounded down, so 100% is never shown while one form is left. */

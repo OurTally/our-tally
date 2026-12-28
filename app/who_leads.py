@@ -3,7 +3,7 @@ from html import escape
 
 from app.called import first_and_last, short_name
 from app.db import Row
-from app.words import in_words, num, rounded, share, t
+from app.words import humanized, in_words, num, share, t
 
 
 def ranked(candidates: list[Row]) -> list[Row]:
@@ -48,15 +48,14 @@ def two(rows: list[Row]) -> str:
     """The first two with their votes in large digits. In a tie the headline has the number."""
     if len(rows) < 2 or not rows[0]["votes"] or rows[0]["votes"] == rows[1]["votes"]:
         return ""
-    totals = [("–", "") if c["votes"] is None else rounded(c["votes"]) for c in rows[:2]]
+    totals = [("–", "") if c["votes"] is None else humanized(c["votes"]) for c in rows[:2]]
     if totals[0] == totals[1]:  # the headline names a lead, so the numbers must show it
         totals = [(num(c["votes"]), "") for c in rows[:2]]
-    small = {k: f"<small>{escape(t(f'number.{k}_only'))}</small>" for k in ("about", "million")}
     items = "".join(
-        f'<li><span class="who">{escape(first_and_last(c, rows))}</span> <span class="big">{small["about"] + " " if kind == "about" else ""}'
-        f'<b>{digits}</b>{" " + small["million"] if kind == "million" else ""}</span> '
+        f'<li><span class="who">{escape(first_and_last(c, rows))}</span> <span class="big">'
+        f'<b>{digits}</b>{f"<small>{escape(t(f'number.{unit}'))}</small>" if unit else ""}</span> '
         f'<b class="share-of">{escape(_no_number(c) if c["votes"] is None else _share_of(c, rows))}</b></li>'
-        for c, (digits, kind) in zip(rows, totals, strict=False))
+        for c, (digits, unit) in zip(rows, totals, strict=False))
     return f'<ol class="two{" long" if any(len(d) > 5 for d, _ in totals) else ""}">{items}</ol>' + (
         _line([rows[0]["votes"], rows[1]["votes"], everyone(rows[2:])]) if compared(rows) else "")
 

@@ -173,10 +173,8 @@ export default {
 "downloads.forms": "The numbers from every form",
 "downloads.computers": "For developers",
 
-"number.million": "{n} million",
-"number.about": "about {n}",
-"number.million_only": "million",
-"number.about_only": "about",
+"number.million": "M",
+"number.thousand": "K",
 
 "share.under": "under 0.1%",
 "lead.leads": "{name} leads by {gap}",

@@ -50,6 +50,15 @@ def test_only_a_line_that_runs_on_through_the_next_box_counts(strokes: Any, thro
     assert ("objected" in crossed_out(paper(*strokes), BLOCK).get("rejected", [])) == through
 
 
+@pytest.mark.parametrize(("strokes", "through"), [
+    ([((550, -4), (404, 23)), ((552, -4), (696, 23))], True),  # a roof that leaves the last box through its sides
+    ([((550, -4), (440, 23)), ((552, -4), (660, 23))], False),  # it ends inside the last box
+    ([((550, -4), (404, 19)), ((552, -4), (696, 19))], False),  # it leaves before the middle of the last box
+    ([((550, 6), (404, 23)), ((552, 6), (696, 23))], False)])  # it starts below the rejected ballots
+def test_a_line_may_leave_the_last_box_through_its_side(strokes: Any, through: bool) -> None:
+    assert ({"objected", "disputed"} <= {*crossed_out(paper(*strokes), BLOCK).get("rejected", [])}) == through
+
+
 @pytest.mark.parametrize(("strokes", "start", "end"), [
     ([((660, -5), (420, 25))], (480, 150), (480, 176)),  # a 1
     ([((560, -4), (540, 4)), ((535, 5), (490, 24))], (530, 136), (560, 136)),  # the bar of a 7
@@ -59,6 +68,13 @@ def test_a_thin_stroke_beside_the_line_counts_as_writing(strokes: Any, start: tu
     page = paper(*strokes)
     cv2.line(page, start, end, (90, 30, 30), 1)
     assert "rejected" not in crossed_out(page, BLOCK)
+
+
+@pytest.mark.parametrize(("start", "end", "crossed"), [((580, 136), (680, 136), True), ((580, 136), (615, 136), False), ((580, 160), (640, 160), False)])
+def test_only_a_long_sliver_at_the_border_is_print(start: tuple[int, int], end: tuple[int, int], crossed: bool) -> None:
+    page = paper(((560, -5), (420, 25)))
+    cv2.line(page, start, end, (90, 30, 30), 1)
+    assert ("rejected" in crossed_out(page, BLOCK)) == crossed
 
 
 def test_a_line_with_a_gap_is_two_strokes() -> None:

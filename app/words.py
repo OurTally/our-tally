@@ -39,14 +39,12 @@ def num(n: int) -> str:
     return f"{n:,}"
 
 
-def rounded(n: int) -> tuple[str, str]:
-    """The digits for a headline, and what goes with them: "4.53" and million, "209,000" and about, or the exact number
-    below 10,000. The same as in web/js/lead.js."""
-    if n < 10_000:
+def humanized(n: int) -> tuple[str, str]:
+    """The digits for a headline, and their unit: "4.52" and million, "208.7" and thousand, or the exact number below
+    100,000. Cut, never rounded up. The same as in web/js/lead.js."""
+    if n < 100_000:
         return num(n), ""
-    step = 10 ** (len(str(n)) - 3)
-    near = (n + step // 2) // step * step
-    return (f"{near / 1e6:.2f}", "million") if near >= 1_000_000 else (num(near), "about")
+    return (f"{n // 100 / 10:g}", "thousand") if n < 1_000_000 else (f"{n // 10_000 / 100:g}", "million")
 
 
 def share(votes: int, everyone: int) -> str:
@@ -60,8 +58,8 @@ def share(votes: int, everyone: int) -> str:
 
 
 def in_words(n: int) -> str:
-    text, kind = rounded(n)
-    return t(f"number.{kind}", n=text) if kind else text
+    text, unit = humanized(n)
+    return text + t(f"number.{unit}") if unit else text
 
 
 def when(at: datetime) -> str:
