@@ -30,6 +30,7 @@ These are the owner's decisions. Do not change them without asking.
   two models agree on every number and the only fault is that a total equals the candidates'
   votes plus the rejected votes, tally the candidates' votes, keep the written total, and flag
   it publicly. With 1 rejected vote, or stray ink in a box read as empty or 0, people decide.
+  Not when every reading sees only a dash in the rejected, objected and disputed boxes and the votes add up: that is one line through empty boxes.
 - **Two different models must agree,** and the checks must pass, before an AI
   reading counts. Doubt goes to stronger models, then to people.
 - **A model runs only at the company that made it** (GPT at OpenAI, Claude at

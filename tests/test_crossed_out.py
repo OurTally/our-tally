@@ -96,13 +96,22 @@ def test_a_line_through_the_boxes_settles_as_no_number(place: Place, models: Mod
     assert state(version) == ("ai_agreed", NUMBERS | dict.fromkeys(("rejected", "objected", "disputed")), set()), "none, and not 0"
 
 
+def test_a_dash_in_all_three_boxes_in_every_reading_is_enough(place: Place, models: Models) -> None:
+    """As at Chelemei: a roof-shaped line that the picture check missed, and every reading saw only dashes."""
+    version = place.ready()
+    models.answers = {ONE: [LINE], TWO: [LINE]}
+    both_steps(version)
+    assert state(version) == ("ai_agreed", NUMBERS | dict.fromkeys(("rejected", "objected", "disputed")), set())
+
+
 @pytest.mark.parametrize(("other", "prep"), [
-    ({}, {}), ({}, {"crossed_out": {"rejected": ["registered", "objected"]}}),  # a lone stroke, or a shorter line
+    ({"objected": ""}, {}), ({"disputed": "0"}, {}), ({"disputed": ""}, {"crossed_out": {"rejected": ["registered", "objected"]}}),  # a lone stroke, or a shorter line
+    ({"rejected": "1"}, {}), ({}, {"ink_at_border": ["rejected"]}),
     ({}, CROSSED | {"ink_at_border": ["rejected"]}),
     ({"rejected": "1"}, CROSSED), ({"objected": "1"}, CROSSED), ({"disputed": "2"}, CROSSED), ({"rejected": ""}, {})])
 def test_anything_less_goes_to_people(place: Place, models: Models, other: Any, prep: Any) -> None:
     status, settled, asked = state(escalate(place, models, LINE, LINE | other, LINE, **prep))
-    assert status == "needs_people" and "rejected" not in settled and asked >= {"rejected", *other}
+    assert status == "needs_people" and "rejected" not in settled and asked >= {"rejected", *(f for f, x in other.items() if x)}
 
 
 @pytest.mark.parametrize("other", [{"candidate_1": "57"}, {"total": "103"}, {"total": "103", "valid": "103"}])

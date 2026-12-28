@@ -76,7 +76,7 @@ def weigh(form: Form, readings: Sequence[Reading[Values]]) -> tuple[Values, set[
         # A line through "rejected" says nothing by itself: all that speaks for it must be sure, in every reading.
         if "rejected" in empty - {*form.prep["empty_boxes"]} and (found & {*form.names, "total", "valid", "objected", "disputed"} or any(
                 r.seen["rejected"].mark not in ("blank", "dash_only") or {r.seen["total"].value, r.seen["valid"].value} - {
-                    None, checks.votes_cast(seen)} for r in readings)):
+                    None, checks.votes_cast(seen)} or not (checks.line_seen(form.prep) or checks.all_dashes(r.seen)) for r in readings)):
             found.add("rejected")
         if len(found) < len(best[1]):
             best = seen, found

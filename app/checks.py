@@ -60,13 +60,21 @@ def total_includes_rejected(values: Mapping[str, Value]) -> bool:
     return votes + rejected in totals and totals <= {votes, votes + rejected}
 
 
+def line_seen(prep: Mapping[str, Any]) -> bool:
+    return {"objected", "disputed"} <= {*prep.get("crossed_out", {}).get("rejected", ())}
+
+
+def all_dashes(values: Mapping[str, Value]) -> bool:
+    return all(f in values and values[f].mark == "dash_only" for f in ("rejected", *NOT_VOTES))
+
+
 def nothing_in(values: Mapping[str, Value], prep: Mapping[str, Any]) -> set[str]:
     """The boxes without a number, whatever the models read: no writing, or for the rejected ballots a line that runs on
     through the objected and the disputed ones too, when both totals are known and every written one is just the candidates' votes. A lone stroke
-    could be a 1. The line stays a dash: nobody wrote a 0. Evidence: one form of one by-election."""
+    could be a 1. The same stroke in all three boxes is not: then a dash in each is enough, without the line in the picture. The line stays a dash:
+    nobody wrote a 0. Evidence: 2 of 263 forms of three by-elections had a dash in all three, and IEBC's constituency form had 000 or nothing there."""
     empty, votes = set(prep.get("empty_boxes", ())), votes_cast(values)
-    line = {"objected", "disputed"} <= {*prep.get("crossed_out", {}).get("rejected", ())} and "rejected" not in prep.get("ink_at_border", ())
-    if not line or votes is None:
+    if votes is None or "rejected" in prep.get("ink_at_border", ()) or not (line_seen(prep) or all_dashes(values)):
         return empty
     marks = {f: values[f].mark if f in values else "unreadable" for f in ("rejected", "objected", "disputed", "total", "valid")}
     totals = {n for f in ("total", "valid") if (n := _number(values, f)) is not None}
