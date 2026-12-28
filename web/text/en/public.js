@@ -8,6 +8,7 @@ export default {
 "menu.seat": "Choose a seat",
 "menu.election": "Election",
 "menu.general": "General election",
+"menu.last_general": "2022 general election",
 "menu.by_elections": "By-elections",
 "by_elections.none": "No by-elections yet.",
 "upcoming.none": "No forms yet. Voting is on Tuesday 10 August 2027.",

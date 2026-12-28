@@ -10,6 +10,7 @@ from app.addresses import ELECTION, OFFICES
 from app.words import t
 
 GENERAL = "2027"  # the next general election, also while nothing of it is in our database
+LAST = "2022"  # the one before it
 KEEP = "find|help|leaderboard|faq|corrections|downloads"  # pages that keep the choice in their address
 
 
@@ -36,7 +37,9 @@ def _menu(election: str, office: str, now: str, path: str) -> str:
     results = _link(f"/{election}", t("menu.home"), "page" if now == "/" else "")
     seats = [_link(_seat(election, office, o), t(f"office.{o}"), "true" if o == office else "") for o in OFFICES]
     by = election.startswith("by-") or path == "/by-elections"
-    kinds = [_link(f"/{GENERAL}/{(office or OFFICES[0]).replace('_', '-')}", t("menu.general"), "true" if election and not by else ""),
+    seat = (office or OFFICES[0]).replace("_", "-")
+    kinds = [_link(f"/{GENERAL}/{seat}", t("menu.general"), "true" if election and not by and election != LAST else ""),
+             _link(f"/{LAST}/{seat}", t("menu.last_general"), "true" if election == LAST else ""),
              _link("/by-elections", t("menu.by_elections"), "true" if by else "")]
     others = [_link(at, t(f"menu.{name}"), "page" if now == at else "")
               for at, name in (("/find", "browse"), ("/help", "help"), ("/leaderboard", "leaders"), ("/faq", "faq"))]

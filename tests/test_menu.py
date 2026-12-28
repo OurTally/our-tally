@@ -34,3 +34,9 @@ def test_a_seat_opens_where_it_is_voted_for(site: Site, monkeypatch: pytest.Monk
     assert to(f"/{menu.GENERAL}") == f"/{menu.GENERAL}/president"
     assert re.search("Governor</h2>.*No forms yet", get(site, f"/{menu.GENERAL}/governor"), re.DOTALL)
     assert "No by-elections yet." in get(site, "/by-elections")
+
+
+def test_the_menu_tells_two_general_elections_apart(site: Site) -> None:
+    menus = get(site, f"/faq?election={menu.LAST}&office=governor")
+    assert f'href="/{menu.LAST}/governor" aria-current="true">2022 general election' in menus
+    assert f'href="/{menu.GENERAL}/governor">General election' in menus
