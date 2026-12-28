@@ -111,8 +111,8 @@ def order_of_candidates(_: BrowserContext, page: Page) -> None:
 def find_a_place(_: BrowserContext, page: Page) -> None:
     """People type part of a school's name. Back comes to the same list."""
     page.goto(BASE + "/faq")
-    if page.locator(".menu summary").is_visible():
-        page.locator(".menu summary").click()
+    if page.locator(".menu > summary").is_visible():
+        page.locator(".menu > summary").click()
     page.get_by_role("link", name="Find your polling station").locator("visible=true").click()
     box = page.get_by_label("Find your polling station")
     box.press_sequentially("soko", delay=40)

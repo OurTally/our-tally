@@ -133,7 +133,7 @@ def healthz() -> dict[str, bool]:
 
 app.include_router(auth.router)
 for name in ("setup", "uploads", "public", "stream", "spread", "places", "forms", "comparisons", "reports", "open_data",
-             "helpers", "notifications", "leaderboard", "shared", "moderation", "staff", "corrections", "officer_remarks", "admin", "pages",
-             "web"):
+             "helpers", "notifications", "leaderboard", "shared", "moderation", "staff", "corrections", "officer_remarks", "admin", "choosing",
+             "pages", "web"):
     if importlib.util.find_spec(f"app.routes.{name}"):  # an error inside a module that exists is not hidden
         app.include_router(importlib.import_module(f"app.routes.{name}").router)

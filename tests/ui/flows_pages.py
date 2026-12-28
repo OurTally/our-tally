@@ -12,12 +12,15 @@ def same_menu_everywhere(_: BrowserContext, page: Page) -> None:
     for at, now in PAGES.items():
         page.goto(BASE + at)
         for nav in page.locator("header nav").all():
-            menu.append(nav.locator("a").evaluate_all("(all) => all.map((a) => [a.textContent, a.getAttribute('href')])"))
-            assert nav.locator("[aria-current]").all_text_contents() == ([now] if now else []), at
+            if at != "/":  # there the links carry the election and the seat
+                menu.append(nav.locator("a").evaluate_all("(all) => all.map((a) => [a.textContent, a.getAttribute('href')])"))
+            assert nav.locator("[aria-current='page']").all_text_contents() == ([now] if now else []), at
         expect(page.locator(".foot .links a")).to_have_text(["FAQ", "Corrections", "Downloads", "Reviewers"])
         assert page.locator("a.brand").get_attribute("href") == "/"
     assert all(entries == menu[0] for entries in menu), menu
     for _name, href in menu[0]:
+        if href.startswith(("/choose", "/by-elections")):
+            continue  # tests/test_menu.py: these need the database
         assert page.request.get(BASE + href.split("#")[0]).ok, href
 
 

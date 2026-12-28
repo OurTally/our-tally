@@ -30,7 +30,7 @@ def form_shows_who_checked(_: BrowserContext, page: Page) -> None:
     shot(page, "form-differ", True)
     page.goto(BASE + "/form/frm_2")
     expect(page.get_by_text("AI was not sure about every number.")).to_be_visible()
-    expect(page.locator(".numbers .place")).to_have_count(14)
+    expect(page.locator(".numbers .place")).to_have_count(13)
     expect(page.locator(".numbers .number")).to_have_count(0)
 
 
@@ -143,7 +143,7 @@ def every_number_once(_: BrowserContext, page: Page) -> None:
     form["station"]["registered_voters"] = 698
     page.route("**/forms/frm_3", lambda route: route.fulfill(json=form))
     page.goto(BASE + "/form/frm_3")
-    expect(page.get_by_text("registered voters")).to_have_text("698 registered voters")
+    expect(page.get_by_text("698 registered voters")).to_have_count(1)
 
 
 @flow

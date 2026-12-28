@@ -6,7 +6,7 @@ from fastapi import APIRouter, Request, Response
 from starlette.convertors import StringConvertor, register_url_convertor
 from starlette.exceptions import HTTPException
 
-from app import addresses, find_page, form_pages, pages, who_leads
+from app import addresses, find_page, form_pages, menu, pages, who_leads
 from app.addresses import Place
 from app.db import Row
 from app.limits import limit
@@ -77,8 +77,17 @@ def home(request: Request) -> Response:
 def one_election(request: Request, election: str) -> Response:
     def make() -> Response:
         seats = [o for e in elections() if e["slug"] == election for o in offices(e["id"])]
+        if not seats and election == menu.GENERAL:
+            return go(addresses.area(election, addresses.OFFICES[0], []))
         return go(addresses.area(election, seats[0], [])) if seats else missing_page(request)
     return safely(request, "home", make)
+
+
+def upcoming(request: Request, office: str) -> Response:
+    """The next general election, before anything of it is in our database."""
+    name = t(f"office.{office}")
+    head = Head(f"{name}, {t('menu.general')}", t("search.other.about"), addresses.area(menu.GENERAL, office, []))
+    return show(request, "upcoming", head, fills={"<!--office-->": escape(name)})
 
 
 @router.get("/{election:election}/{rest:path}")
@@ -86,6 +95,9 @@ def page(request: Request, election: str, rest: str) -> Response:
     def make() -> Response:
         if (right := rest.lower().rstrip("/")) != rest:
             return go(f"/{election}/{right}")
+        office = rest.replace("-", "_")
+        if election == menu.GENERAL and office in addresses.OFFICES and not any(e["slug"] == election for e in elections()):
+            return upcoming(request, office)
         with snapshot() as c:
             place = addresses.find(c, election, rest)
         if place.moved:
@@ -154,7 +166,7 @@ def _result(place: Place) -> Row | None:
 
 
 def results(request: Request, place: Place, at_home: bool = False) -> Response:
-    e, office = place.election["slug"], place.office
+    e, office = request.state.chosen = place.election["slug"], place.office
     inner = _areas(place) if len(place.path) < 3 else []
     only = []  # areas that were the only one to choose
     while len(inner) == 1 and len(place.path) < LEVEL[office]:
@@ -190,14 +202,15 @@ def find(request: Request, election: str = "", office: str = "", at: str = "", q
     """The same addresses as web/js/find.js uses. What does not fit is left out, as there."""
     def make() -> Response:
         every = elections()
-        chosen = next((e for e in every if e["id"] == election), every[0] if every else None)
+        chosen = next((e for e in every if election in (e["slug"], e["id"])), every[0] if every else None)
         seats = offices(chosen["id"]) if chosen else []
         if not chosen or not seats:
             return show(request, "find")
         place = Place(chosen, next((o for o in seats if o == office), seats[0]))
+        request.state.chosen = chosen["slug"], place.office
         if len(q.strip()) > 1:
             running = [e for e in every if e["status"] == "open"]
-            alone = cursor or not running or running == [chosen] or (election == chosen["id"] and chosen not in running)  # a cursor goes on in one list
+            alone = cursor or not running or running == [chosen] or (election in (chosen["slug"], chosen["id"]) and chosen not in running)  # a cursor goes on in one list
             where = [place] if alone else [Place(e, place.office if place.office in has else has[0]) for e in running if (has := offices(e["id"]))]
             found = [_streams(p, q.strip(), cursor, not alone) for p in where]
             body = "".join(find_page.listed(*x) for x in found if x[0]) or f'<p class="message">{escape(t("find.none"))}</p>'

@@ -11,7 +11,7 @@ from fastapi.routing import APIRoute
 from starlette.routing import Match
 from starlette.types import Scope
 
-from app import pages
+from app import menu, pages
 from app.config import settings
 from app.pages import Head
 from app.small import small
@@ -40,7 +40,7 @@ TITLES = {  # pages for everyone have words of their own in web/text/en/search.j
     "leaderboard": "leaders.title", "names": "names.title", "missing": "missing.title", "home": "home.title",
 }
 SEARCHED = ("faq", "find", "corrections", "downloads")  # with the results pages, all that search engines may show
-NOW = {"home": "/", "station": "/find", "form": "/find", "compare": "/find"}  # the menu entry each page belongs to
+NOW = {"home": "/", "upcoming": "/", "station": "/find", "form": "/find", "compare": "/find"}  # the menu entry each page belongs to
 
 
 def version() -> str:
@@ -64,11 +64,9 @@ def shell(name: str) -> str:
 
 @lru_cache(maxsize=64)
 def _shell(name: str, now: str, _changed: tuple[float, ...]) -> str:
-    path = NOW.get(name, f"/{name}")
     whole = (
         (WEB / "shell.html").read_text().replace("<!--main-->", (WEB / "pages" / f"{name}.html").read_text())
         .replace("<!--name-->", name)
-        .replace(f'<a href="{path}"', f'<a href="{path}" aria-current="page"')
     )
     whole = re.sub(r'(?<=")/web/(?=[\w/.-]+\.(?:js|css)")', f"/web/{now}/", whole)
     return re.sub(r"\{\{([\w.]+)\}\}", lambda m: html.escape(t(m[1])), whole)
@@ -99,7 +97,7 @@ def show(request: Request, name: str, head: Head | None = None, fills: Mapping[s
          cache: str = "no-cache", searchable: bool = True) -> Response:
     """`fills` holds what the server writes in place of a mark in the page. Marks without anything are taken out."""
     head = head or plain_head(name)
-    text = shell(name)
+    text = menu.fill(shell(name), request, NOW.get(name, f"/{name}"))
     if fills:  # the page says what it has to say without scripts too
         text = re.sub(r"<noscript>.*?</noscript>\n?", "", text)
     for mark, written in {"<!--head-->": pages.head(head), **fills}.items():

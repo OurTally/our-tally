@@ -9,14 +9,14 @@ const typed = $("#q"), found = $("#found"), count = $("#count"), choose = $("#ch
 let election, office, open, wait;
 let turn = 0; // a slow reply for older letters must not replace a newer one
 
-const address = (path) => `/find?${query({ election: election.id, office, at: path.map((a) => a.id).join(".") })}`;
+const address = (path) => `/find?${query({ election: election.slug, office, at: path.map((a) => a.id).join(".") })}`;
 
 async function start() {
   const chosen = await which();
   if (!chosen?.office) return show(choose, message(t(chosen ? "home.no_seats" : "home.no_election")));
   ({ election, office } = chosen);
   open = chosen.elections.filter((e) => e.status === "open");
-  if (!open.length || (params().get("election") === election.id && !open.includes(election))) open = [election]; // the address asks for one that is over
+  if (!open.length || ([election.slug, election.id].includes(params().get("election")) && !open.includes(election))) open = [election]; // the address asks for one that is over
   const looking = typed.value && look(rowsBefore > 8 * open.length ? rowsBefore : 8);
   await areas();
   await looking;
@@ -35,7 +35,7 @@ async function areas() {
   }
   const back = path.map((a, i) => !a.only && h("li", {}, h("a", { class: "tap", href: address(path.slice(0, i)) }, t(`find.other_${NEXT[i]}`)))).filter(Boolean);
   const last = path.at(-1), others = [back.length > 0 && h("ul", { class: "back" }, back.at(-1)), // one step back; the rest are a tap further
-    open.some((e) => e !== election) && h("p", { class: "others" }, `${election.name}. ${t("home.others")}`, open.map((e) => e !== election && [" ", h("a", { href: `/find?${query({ election: e.id })}` }, e.name)]))];
+    open.some((e) => e !== election) && h("p", { class: "others" }, `${election.name}. ${t("home.others")}`, open.map((e) => e !== election && [" ", h("a", { href: `/find?${query({ election: e.slug })}` }, e.name)]))];
   if (path.length < 3) {
     return show(choose, h("h2", {}, last ? t(`home.in_${last.kind}`, { name: last.name }) : t("home.choose_county")), others,
       h("ul", { class: "rows areas", "aria-label": t("progress.list") }, next.map((a) => h("li", {}, h("a", { href: address([...path, a]) }, h("b", {}, a.name),

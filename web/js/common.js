@@ -3,6 +3,7 @@ import { hasText, num, t } from "./text.js";
 export { num, t };
 
 export const $ = (selector, root = document) => root.querySelector(selector);
+const kept = $(".menu a[href^='/find']")?.search ?? ""; // the election and seat a person chose
 
 /** Make an element: h("p", {class: "x", onclick: f}, "text", child). Text always becomes a text node. */
 export function h(tag, props = {}, ...children) {
@@ -10,7 +11,7 @@ export function h(tag, props = {}, ...children) {
   for (const [name, value] of Object.entries(props)) {
     if (value === null || value === undefined || value === false) continue;
     if (name.startsWith("on")) node.addEventListener(name.slice(2), value);
-    else node.setAttribute(name, value === true ? "" : value);
+    else node.setAttribute(name, value === true ? "" : name === "href" && /^\/(find|help)$/.test(value) ? value + kept : value);
   }
   if (tag === "a" && webLink(props.href) && node.host !== location.host) { // another website: ours stays open
     node.target = "_blank";
@@ -182,9 +183,9 @@ export const webLink = (url) => (/^https?:\/\//.test(url ?? "") ? url : null);
 
 const menu = $(".menu");
 menu?.addEventListener("click", (event) => { if (event.target.closest("a")) menu.open = false; });
-document.addEventListener("keydown", (event) => { if (event.key === "Escape") menu.open = false; });
+document.addEventListener("keydown", (event) => { if (event.key === "Escape") for (const open of document.querySelectorAll(".menu[open], .drop details[open]")) open.open = false; });
 document.addEventListener("pointerdown", (event) => {
-  for (const open of document.querySelectorAll(".menu[open], .seat[open]")) if (!open.contains(event.target)) open.open = false;
+  for (const open of document.querySelectorAll(".menu[open], .seat[open], .wide details[open]")) if (!open.contains(event.target)) open.open = false;
 });
 
 /** A dialog that shows a photo large, with zoom. The photo is fetched only when it is opened.

@@ -199,8 +199,8 @@ def test_a_name_is_looked_up_in_every_open_election(site: Site, monkeypatch: pyt
     page = get(site, "/find?q=example")
     assert [text(page).count(name) for name in ("Bura by-election", "Chewele by-election")] == [3, 3]
     assert f'href="/{slug(site)}/president' in page and f'href="/{slug(other)}/president' in page
-    chosen = get(site, f"/find?election={other.id}")
-    assert "Chewele by-election. Other elections: Bura by-election" in text(chosen) and f'href="/find?election={site.id}"' in chosen
+    chosen = get(site, f"/find?election={slug(other)}&office=president")
+    assert "Chewele by-election. Other elections: Bura by-election" in text(chosen) and f'href="/find?election={slug(site)}"' in chosen
     other.status("closed")
     assert "Chewele by-election" not in text(get(site, "/find?q=example"))
 

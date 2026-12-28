@@ -13,7 +13,7 @@ Links = list[tuple[str, str, Row | None]]
 def address(place: Place, **more: str) -> str:
     """`at` holds the ids of the areas, as web/js/find.js writes it."""
     at = ".".join(str(a["id"]) for a in place.path)
-    return "/find?" + urlencode({k: v for k, v in {"election": place.election["id"], "office": place.office, "at": at, **more}.items() if v})
+    return "/find?" + urlencode({k: v for k, v in {"election": place.election["slug"], "office": place.office, "at": at, **more}.items() if v})
 
 
 def streams(found: list[Row], named: bool, election: str = "") -> Links:
@@ -30,6 +30,6 @@ def listed(links: Links, more: str | None) -> str:
 
 def choose(place: Place, links: Links, more: str | None, others: list[Row]) -> str:
     """`others`: the other open elections."""
-    names = " ".join(f'<a href="/find?election={escape(e["id"])}">{escape(e["name"])}</a>' for e in others)
+    names = " ".join(f'<a href="/find?election={escape(e["slug"])}">{escape(e["name"])}</a>' for e in others)
     other = f'<p class="others">{escape(place.election["name"])}. {escape(t("home.others"))} {names}</p>' if others else ""
     return f"<h2>{escape(pages.inside_title(place))}</h2>{other}{listed(links, more)}"

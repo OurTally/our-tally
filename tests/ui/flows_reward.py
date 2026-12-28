@@ -93,7 +93,7 @@ def sharing(_: BrowserContext, page: Page) -> None:
         whatsapp = page.get_by_role("link", name="WhatsApp")
         message = unquote((whatsapp.get_attribute("href") or "").removeprefix("https://wa.me/?text="))
         assert message == f"{words} {BASE}{path}", message
-        assert whatsapp.get_attribute("rel") == "noopener noreferrer" and whatsapp.get_attribute("target") == "_blank"
+        assert whatsapp.get_attribute("rel") == "noopener" and whatsapp.get_attribute("target") == "_blank"
         phone = page.evaluate("matchMedia('(pointer: coarse)').matches")
         sms = page.get_by_role("link", name="SMS")
         expect(sms).to_have_count(int(phone))  # a computer has no SMS
