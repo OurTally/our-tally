@@ -36,7 +36,9 @@ def test_new_cookies_do_not_escape_the_network_limit(monkeypatch: pytest.MonkeyP
 
 def test_no_address_is_stored_and_one_ipv6_home_is_one_network() -> None:
     limits.limit("skip", call("2001:db8:1:2::5"), None)
-    assert limits.network(call("2001:db8:1:2::5")) == limits.network(call("2001:db8:1:2:9::1"))
+    assert limits.network(call("2001:db8:1:2::5")) == limits.network(call("2001:db8:1:ffff:9::1"))
+    assert limits.network(call("2001:db8:1::5")) != limits.network(call("2001:db8:2::5"))
+    assert limits.network(call("::ffff:10.0.0.1")) == limits.network(call("10.0.0.1")) != limits.network(call("10.0.0.2"))
     with tx() as c:
         assert not c.execute("SELECT 1 FROM rate_limits WHERE who LIKE '%%10.%%' OR who LIKE '%%2001%%'").fetchall()
 
@@ -49,11 +51,11 @@ def test_a_visit_continues_until_a_quiet_spell_or_a_new_network() -> None:
         assert sessions.touch(c, call("10.1.1.2"), "hlp_s") != first
         c.execute("UPDATE helper_sessions SET last_seen_at = now() - interval '31 minutes'")
         assert sessions.touch(c, call("10.1.1.1"), "hlp_s") != first
-        rows = c.execute("SELECT * FROM helper_sessions").fetchall()
+        rows = c.execute("SELECT * FROM helper_sessions WHERE helper_id = 'hlp_s'").fetchall()
         assert len(rows) == 3 and rows[0]["device"] == "Android phone" and "10.1" not in str(rows)
         c.execute("UPDATE helper_sessions SET last_seen_at = now() - interval '91 days' WHERE id = %s", (first,))
         sessions.forget_old(c)
-        left = c.execute("SELECT count(*) AS n FROM helper_sessions").fetchone()
+        left = c.execute("SELECT count(*) AS n FROM helper_sessions WHERE helper_id = 'hlp_s'").fetchone()
         assert left and left["n"] == 2
 
 
@@ -66,6 +68,6 @@ def test_one_person_with_many_cookies_stands_out_and_an_ordinary_helper_does_not
         sessions.touch(c, call("10.7.7.7", "another browser"), "hlp_ok")
         c.execute("INSERT INTO helpers (id, cookie_sha, known_right, known_wrong) VALUES ('hlp_bad', 'bad', 4, 6)")
         sessions.touch(c, call("10.8.8.8"), "hlp_bad")
-        found = {r["helper_id"]: r["signals"] for r in abuse.suspects(c)}
+        found = {r["helper_id"]: r["signals"] for r in abuse.suspects(c, limit=10_000) if r["helper_id"].startswith(("hlp_many", "hlp_ok", "hlp_bad"))}
     assert {f"hlp_many{n}" for n in range(6)} | {"hlp_bad"} == set(found)
     assert found["hlp_bad"] == ["fails_known_items"] and found["hlp_many0"] == ["many_cookies_one_browser"]

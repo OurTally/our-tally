@@ -12,12 +12,13 @@ if not NAME.startswith("test_"):
     raise RuntimeError("TEST_DB must start with test_")
 os.environ["DATABASE_URL"] = f"{BASE}/{NAME}"
 os.environ["S3_BUCKET"] = NAME.replace("_", "-") + "-forms"
+os.environ["LOCAL"] = "true"  # no real secrets here
 os.environ["OPENROUTER_API_KEY"] = ""  # tests never make paid calls
 
 
 @pytest.fixture(scope="session", autouse=True)
 def database() -> Iterator[None]:
-    with psycopg.connect(f"{BASE}/ourtally", autocommit=True) as c:
+    with psycopg.connect(f"{BASE}/postgres", autocommit=True) as c:
         c.execute(f'DROP DATABASE IF EXISTS "{NAME}" WITH (FORCE)')
         c.execute(f'CREATE DATABASE "{NAME}"')
     from app.setup import main
