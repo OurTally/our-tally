@@ -16,6 +16,7 @@ from app.workers.form import Form, load, note, still
 from app.workers.openrouter import FREE, CallFailed, Model, Paused, PermanentError, TryAgain
 from app.workers.questions import both_question, parts, station_table_question
 from app.workers.reading import SECOND, Question, Values, ask
+from app.workers.spending import NoAnswers
 from app.workers.steps import run_step
 from app.workers.tables import open_parts, settle_table
 
@@ -48,7 +49,12 @@ def read_again(form: Form) -> None:
     q = both_question(form)
     for_people = set() if form.prep["gate"] else {"total"}  # without an ink check no AI can settle it
     for model in () if paper_is_wrong(form, first) else SECOND:
-        if answered(form, model, q):
+        try:
+            there = answered(form, model, q)
+        except NoAnswers as e:  # people can read these boxes now, sooner than the model can be asked again
+            log.warning("%s passed over for %s: %s", model.name, form.version_id, e)
+            continue
+        if there:
             values, unsure = weigh(form, saved_readings(form, read_form(form)))
             if unsure <= for_people:
                 break

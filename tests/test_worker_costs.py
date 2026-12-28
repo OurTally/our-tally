@@ -7,9 +7,11 @@ import pytest
 from worker_kit import (
     GOOD,
     ONE,
+    STRONG,
     TWO,
     Models,
     Place,
+    both_steps,
     clean_settings,
     escalate,
     jobs,
@@ -23,7 +25,7 @@ from worker_kit import (
 
 from app.config import settings
 from app.db import tx
-from app.workers import first_pass, openrouter, reading, spending
+from app.workers import first_pass, openrouter, reading, second_pass, spending
 from app.workers.form import Form, load
 from app.workers.openrouter import Paused, PermanentError, TryAgain
 
@@ -126,3 +128,20 @@ def test_one_call_without_an_answer_does_not_hold_up_the_form(place: Place, clea
     set_("ai_daily_limit_usd", 0.6)
     with pytest.raises(Paused):
         spending.reserve(loaded(Place(["Ann One", "Bob Two"])), "second_pass", reading.SECOND[0], 0.25)
+
+
+def test_doubtful_boxes_go_to_people_when_the_strong_model_cannot_be_reached(place: Place, models: Models, monkeypatch: pytest.MonkeyPatch) -> None:
+    """As on the live run: the connection broke twice, and what the two calls may have cost left no room for a third."""
+    monkeypatch.setattr(settings, "ai_form_limit_usd", 0.30)
+    monkeypatch.setattr(openrouter, "most", lambda model, *_: 0.24 if model in reading.SECOND else 0.01)
+    version = place.ready()
+    models.answers = {ONE: [GOOD | {"rejected": "8"}], TWO: [GOOD], STRONG: [httpx.ReadError("reset")]}
+    both_steps(version)
+    assert state(version)[0] == "escalated"
+    for _ in range(2):
+        with pytest.raises(TryAgain):
+            second_pass.step(version, 1)
+        assert state(version)[0] == "escalated"
+    second_pass.step(version, 1)
+    status, settled, asked = state(version)
+    assert (status, asked) == ("needs_people", {"rejected"}) and "candidate_1" in settled

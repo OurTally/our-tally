@@ -14,6 +14,10 @@ from app.workers.steps import NotNow, setting, why_paused
 REMARKS_SHARE = 0.5  # of the money for a day: once half is spent, on anything, the rest is only for votes
 
 
+class NoAnswers(TryAgain):
+    """Calls to this model got no answer. What they may have cost leaves no room for another one now."""
+
+
 def limit(form: Form) -> float:
     """What one form may cost. The table of a B or C form is many times longer than a polling station form."""
     return settings.ai_table_limit_usd if form.form_type.endswith(("B", "C")) else settings.ai_form_limit_usd
@@ -43,7 +47,7 @@ def reserve(form: Form, step: str, model: Model, usd: float) -> int:
         if left < 0 or _hangs(c, form, model, remarks):
             raise PermanentError("this form's spending limit is reached", openrouter.FREE)
         if left < float(spent["unsure"]):  # calls without an answer: an outage is not the form's fault, so it waits
-            raise TryAgain("too many calls without an answer", openrouter.FREE)
+            raise NoAnswers("too many calls without an answer", openrouter.FREE)
         row = c.execute(
             """INSERT INTO costs (version_id, pass, model, usd, billed_to, ok) VALUES (%s, %s, %s, %s, 'unknown', false)
                RETURNING id, usd""", (form.version_id, step, model.name, usd)).fetchone()

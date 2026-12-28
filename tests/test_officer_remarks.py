@@ -148,6 +148,7 @@ def test_hidden_while_a_number_is_in_doubt(open_site: Site, monkeypatch: pytest.
     person.sign_in()
     find = f"/staff/remarks?word=three%20rejected&election={open_site.id}"
     with tx() as c:
+        c.execute("UPDATE tasks SET state = 'cancelled' WHERE state = 'reviewer'")  # left by other tests
         c.execute("UPDATE tasks SET state = 'reviewer' WHERE id = %s", (task,))
     assert open_site.form(version)["tallied"] and "THREE" not in public_text(open_site, version)
     only_open(version)
