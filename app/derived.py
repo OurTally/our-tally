@@ -1,5 +1,6 @@
 """Derived forms (B): compare every printed row with our own settled station (A) forms.
-A difference makes people look at our A reading again. It never changes an A number."""
+A difference makes people look at our A reading again. It never changes an A number, except one that AI read two ways:
+see app/settling/splitting.py."""
 from collections import Counter
 from collections.abc import Iterable, Mapping
 
@@ -144,6 +145,7 @@ def _compare(c: Conn, version_id: str, seat_id: int, stations: list[Row], every_
     fields = _fields(c, version_id)
     known = {s["id"] for s in stations}
     recheck: list[tuple[str, str, Value]] = []
+    splits: list[tuple[str, str, Value]] = []
 
     def save(row_code: str, a: Row | None, result: str, differing: list[str]) -> None:
         new.append({"row_code": row_code, "a_version_id": a["id"] if a else None, "result": result, "differing": differing})
@@ -155,6 +157,10 @@ def _compare(c: Conn, version_id: str, seat_id: int, stations: list[Row], every_
             save(row["row_code"], a, result, differing)
             if a and result == "differs":
                 recheck += [(a["id"], f, _value(row["cells"][f])) for f in differing]
+            if a and a["votes_status"] in (*settle.COUNTED, "needs_people") and "valid" in a["values"]:
+                apart = _compare_row(row["cells"], a | {"votes_status": "under_review"}, fields)[1]
+                if len(apart) == 1 and apart[0].startswith("candidate_"):
+                    splits.append((a["id"], apart[0], _value(row["cells"][apart[0]])))
         elif every_row and row["row_code"] != TOTAL_ROW:
             save(row["row_code"], None, "station_not_listed", [])
     printed = {r["station_id"] for r in rows}
@@ -170,6 +176,8 @@ def _compare(c: Conn, version_id: str, seat_id: int, stations: list[Row], every_
     )
     for a_version_id, field, printed_value in recheck:
         settle.open_task(c, a_version_id, "number", field, "derived_mismatch", printed_value)
+    for a_version_id, field, printed_value in splits:
+        settle.settle_split(c, a_version_id, field, printed_value)
     return Counter(x["result"] for x in new)
 
 

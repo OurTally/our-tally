@@ -65,7 +65,7 @@ def open_task(
         raise ValueError(f"unknown field for {kind}: {field}")
     live, results = live_tasks(c, version_id).get(field), saved_rows(c, "field_results", version_id)
     may, for_reviewer = True, v["area_id"] is not None  # a ward or constituency form is no question for volunteers
-    if reason == "report" and not (live and _is_report(c, live)):
+    if reason == "report" and not (live and is_report(c, live)):
         may, for_reviewer = _report_again(c, version_id, field)
     elif reason == "audit" and not live:
         may = c.execute("""SELECT 1 FROM tasks WHERE version_id = %s AND field = %s AND reason = 'audit'
@@ -108,7 +108,7 @@ def send_to_people(c: Conn, election_id: str, reason: str, limit: int = 500) -> 
     return len(sent)
 
 
-def _is_report(c: Conn, task: Row) -> bool:
+def is_report(c: Conn, task: Row) -> bool:
     return task["reason"] == "report" or c.execute(
         "SELECT 1 FROM reports WHERE task_id = %s LIMIT 1", (task["id"],)).fetchone() is not None  # fmt: skip
 

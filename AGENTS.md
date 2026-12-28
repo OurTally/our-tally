@@ -26,6 +26,9 @@ These are the owner's decisions. Do not change them without asking.
 - **Forms are public.** Show them in full. Never hide or blur anything on them.
 - **Blank is never zero.** Keep what was written, the value and the mark apart.
 - **Never change a number to make sums agree.** Faults on the paper are flags.
+- **One exception, for a number AI read two ways:** when every AI reading of one candidate's votes says one of two numbers, two
+  models saw the same one, and it fits both the officer's total and IEBC's own (B) form, take it and flag the form
+  (`iebc_number_used`): it is no check on IEBC any more. Never against a reviewer or 5 volunteers, or while a report is open.
 - **Rejected votes added to the total** (a common officer's mistake): do as IEBC does. When
   two models agree on every number and the only fault is that a total equals the candidates'
   votes plus the rejected votes, tally the candidates' votes, keep the written total, and flag

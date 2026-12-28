@@ -32,7 +32,7 @@ def decide(c: Conn, v: Row, task: Row, fields: list[str], read: dict[str, Value]
             )
         else:
             c.execute("DELETE FROM proposed_results WHERE version_id = %s AND field = %s", (v["id"], f))
-            _accept(c, row, old, is_vote=f in fields)
+            accept(c, row, old, is_vote=f in fields)
 
 
 def _same_number(a: Value, b: Value) -> bool:
@@ -40,16 +40,16 @@ def _same_number(a: Value, b: Value) -> bool:
     return a.says == b.says
 
 
-def _accept(c: Conn, new: Row, old: Row | None, is_vote: bool) -> None:
+def accept(c: Conn, new: Row, old: Row | None, is_vote: bool) -> None:
     """Write one decided value to field_results, with its correction and audit row."""
     c.execute(
-        """INSERT INTO field_results (version_id, field, as_written, value, mark, settled_by, task_id, answers_needed)
+        """INSERT INTO field_results (version_id, field, as_written, value, mark, settled_by, task_id, answers_needed, reading_ids)
            VALUES (%(version_id)s, %(field)s, %(as_written)s, %(value)s, %(mark)s, %(settled_by)s, %(task_id)s,
-             %(answers_needed)s)
+             %(answers_needed)s, %(reading_ids)s)
            ON CONFLICT (version_id, field) DO UPDATE SET as_written = excluded.as_written, value = excluded.value,
-             mark = excluded.mark, settled_by = excluded.settled_by, task_id = excluded.task_id, reading_ids = NULL,
+             mark = excluded.mark, settled_by = excluded.settled_by, task_id = excluded.task_id, reading_ids = excluded.reading_ids,
              answers_needed = excluded.answers_needed, under_review = false, settled_at = now()""",
-        new,
+        {"reading_ids": None} | new,
     )
     value = Value(new["as_written"], new["value"], new["mark"])
     detail = {"version_id": new["version_id"], "field": new["field"], "new": public(value), "reason": new["reason"]}
@@ -68,5 +68,5 @@ def _accept(c: Conn, new: Row, old: Row | None, is_vote: bool) -> None:
 def accept_proposals(c: Conn, version_id: str) -> None:
     accepted = saved_rows(c, "field_results", version_id)
     for f, row in sorted(saved_rows(c, "proposed_results", version_id).items()):
-        _accept(c, row, accepted.get(f), is_vote=True)
+        accept(c, row, accepted.get(f), is_vote=True)
     c.execute("DELETE FROM proposed_results WHERE version_id = %s", (version_id,))

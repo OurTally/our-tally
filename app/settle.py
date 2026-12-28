@@ -20,11 +20,12 @@ from app.settling.base import (
 )
 from app.settling.decisions import settle_task
 from app.settling.readings import ai_saw, settle_ai
+from app.settling.splitting import settle_split
 from app.settling.state import register_changed
 from app.settling.versions import make_current, reject_version, reprocess, restore_version
 
 __all__ = [
     "COUNTED", "LIVE", "NOT_USABLE", "OTHER_VOTE_FIELDS", "PRIORITY", "Value", "advance", "ai_saw", "is_current",
     "lock_version", "make_current", "open_task", "register_changed", "reject_version", "reprocess", "restore_version", "send_to_people",
-    "settle_ai", "settle_task", "vote_fields",
+    "settle_ai", "settle_split", "settle_task", "vote_fields",
 ]  # fmt: skip

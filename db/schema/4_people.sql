@@ -52,9 +52,12 @@ DECLARE fits boolean;
 BEGIN
   IF NEW.settled_by = 'ai' THEN
     -- The same rule as _agreeing_readings in app/settling/readings.py: two models that saw the same picture, or one of them both;
+    -- or a number AI read two ways, when a B form prints this one (app/settling/splitting.py; it keeps the closed question);
     -- never two of the second pass; and one of the second pass if the page could not be straightened (no gate).
     SELECT count(*) = 2 AND count(DISTINCT r.model) = 2 AND count(*) FILTER (WHERE r.pass = 'second_pass') < 2
-        AND (count(DISTINCT r.raw->>'picture') = 1 OR bool_or(r.raw->>'picture' = 'both'))
+        AND (count(DISTINCT r.raw->>'picture') = 1 OR bool_or(r.raw->>'picture' = 'both') OR (NEW.task_id IS NOT NULL AND EXISTS (
+          SELECT 1 FROM comparisons b JOIN derived_rows d USING (version_id, row_code)
+          WHERE b.a_version_id = NEW.version_id AND (d.cells->NEW.field->>'value')::int = NEW.value)))
         AND (bool_or(r.pass = 'second_pass') OR bool_and(v.prep->'gate' = 'true')) INTO fits FROM readings r
       JOIN form_versions v ON v.id = r.version_id AND v.generation = r.generation
       JOIN reading_values x ON x.reading_id = r.id AND x.field = NEW.field

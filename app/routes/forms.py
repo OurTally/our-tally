@@ -177,15 +177,19 @@ def _readings(c: Conn, ids: list[str], settled: dict[str, dict[str, Row]]) -> li
 BY = {"ai": "AI readings agreed", "people": "Decided by people", "reviewer": "Decided by a reviewer"}
 
 
+def _by(r: Row) -> str:
+    return "AI read this number two ways. The totals settled it" if r["settled_by"] == "ai" and r["task_id"] else BY[r["settled_by"]]
+
+
 def _decisions(c: Conn, ids: list[str], settled: dict[str, dict[str, Row]]) -> list[Row]:
     unsure = being_checked(c, ids)
     events: list[Row] = [
-        {"at": r["settled_at"], "kind": "settled", "version": v, "field": f, "text": BY[r["settled_by"]] + ".",
+        {"at": r["settled_at"], "kind": "settled", "version": v, "field": f, "text": f"{_by(r)}.",
          "values": {f: cell(r)}} for v, fields in settled.items() for f, r in fields.items()]
     for r in c.execute("SELECT * FROM corrections WHERE version_id = ANY(%s)", (ids,)):
         if r["field"] in settled[r["version_id"]]:
             events.append({"at": r["at"], "kind": "correction", "version": r["version_id"], "field": r["field"],
-                           "text": f"Corrected. {BY.get(r['decided_by'], BY['reviewer'])}.",
+                           "text": "Corrected." if r["decided_by"] == "ai" else f"Corrected. {BY.get(r['decided_by'], BY['reviewer'])}.",
                            "old": r["old"], "new": r["new"],
                            "reason": None if r["version_id"] in unsure else r["reason"]})
     for r in c.execute("""SELECT at, detail FROM audit_log WHERE action = 'form_not_usable'

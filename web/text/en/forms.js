@@ -30,6 +30,7 @@ export default {
 "flag.total_left_blank": "Total left blank",
 "flag.sums_differ": "The votes do not add up to the written total",
 "flag.total_includes_rejected": "The written total includes the rejected votes.",
+"flag.iebc_number_used": "AI read one number two ways. We used the one that fits both the officer's total and IEBC's own form.",
 "flag.over_register": "More votes than registered voters. These votes are outside the tally while people check the form.",
 "flag.over_register_counted": "More votes than registered voters.",
 "flag.incomplete": "Some numbers are missing",
