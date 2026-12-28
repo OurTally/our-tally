@@ -60,6 +60,8 @@ def check_log(m: Moment) -> None:
         elif r["action"] == "read_again":
             for f in d["removed"]:
                 del results[v, f]
+        elif r["action"] == "number_withdrawn":
+            del results[v, d["field"]]
         elif r["action"] in ("form_received", "form_replaced"):
             current[d["form_id"]] = v
         elif r["action"] == "form_not_usable":
@@ -94,5 +96,5 @@ def check_nothing_stuck(m: Moment) -> None:
         assert done != bool(live | set(m.proposed[v["id"]])), f"{where} has open checks {live}, proposals {set(m.proposed[v['id']])}"
         for x in (*m.votes, *OTHER):
             r = m.results[v["id"]].get(x)
-            if r is None or r["under_review"]:
+            if (r is None and x != "registered") or (r and r["under_review"]):  # the register has the voters
                 assert live & {x, "whole_form"} or m.proposed[v["id"]], f"{where}: nobody is asked about {x}"

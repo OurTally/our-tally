@@ -44,6 +44,9 @@ def form_body(form: Row) -> str:
     state = (f'<p class="state"><span class="status">{escape(t("status." + STATUS.get(form["votes_status"], "waiting")))}</span></p>'
              if usable and not form["compared"] else f'<p>{escape(t("form.compared"))}</p>' if usable else f'<div class="message bad"><p>{escape(t("form.not_usable"))}</p></div>')
     totals = [(t("field.total"), form["total_valid_votes"]), *((t(f"field.{k}"), form["counts"][k]) for k in COUNTS)]
+    if station and station["registered_voters"] and form["counts"]["registered"]["mark"] == "being_checked":  # nobody waits for it
+        listed = {"mark": "written", "value": station["registered_voters"]}
+        totals[1] = (t("field.registered_listed"), listed)
     numbers = "" if form["compared"] else (
         f'<section data-nosnippet><h2>{escape(t("field.votes_title"))}</h2><ul class="numbers">{_rows([(v["name"], v) for v in form["votes"]])}</ul>'
         f'<section class="totals panel"><h2>{escape(t("field.totals_title"))}</h2><ul class="numbers">{_rows(totals)}</ul></section>{_remarks(form["remarks"])}</section>')

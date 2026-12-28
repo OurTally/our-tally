@@ -4,7 +4,7 @@ from psycopg.types.json import Jsonb
 from app import checks, tasks
 from app.checks import Value
 from app.db import Conn, Row, audit
-from app.settling.base import doubtful, public, saved_rows
+from app.settling.base import REGISTERED, doubtful, public, saved_rows
 
 
 def withdraw_questions(c: Conn, v: Row, task: Row, fields: list[str]) -> None:
@@ -13,13 +13,13 @@ def withdraw_questions(c: Conn, v: Row, task: Row, fields: list[str]) -> None:
     number, flagged it or decided on it: that is new evidence. They were opened in the same transaction as the earlier decision, so at
     exactly the time it was closed."""
     rows = saved_rows(c, "field_results", v["id"]) | saved_rows(c, "proposed_results", v["id"])
-    if any(f not in rows for f in fields):
+    if any(f not in rows for f in fields if f != REGISTERED):
         return
-    read: dict[str, Value] = {f: rows[f]["read"] for f in fields}
+    read: dict[str, Value] = {f: rows[f]["read"] for f in fields if f in rows}
     if "sums_differ" in checks.faults(read, v["register"]):
         return
     doubts = doubtful(v, fields, read, [f for f, x in read.items() if x.mark != "written"])
-    for f in fields:
+    for f, ours in read.items():
         if f in doubts or f == task["field"] or rows[f]["settled_by"] != "ai":
             continue
         gone = c.execute(
@@ -31,7 +31,7 @@ def withdraw_questions(c: Conn, v: Row, task: Row, fields: list[str]) -> None:
                     OR (k.answer IS NOT NULL AND {tasks.same('k.answer')} IS DISTINCT FROM {tasks.same('%(ours)s::jsonb')})))
                   AND NOT EXISTS (SELECT 1 FROM review_cases r WHERE r.task_id = t.id AND r.decision IS NOT NULL)
                 RETURNING id""",
-            {"v": v["id"], "f": f, "task": task["id"], "corrected": task["field"], "ours": Jsonb({f: public(read[f])})},
+            {"v": v["id"], "f": f, "task": task["id"], "corrected": task["field"], "ours": Jsonb({f: public(ours)})},
         ).fetchone()
         if gone:
             c.execute("UPDATE claims SET state = 'not_needed' WHERE task_id = %s AND state = 'active'", (gone["id"],))

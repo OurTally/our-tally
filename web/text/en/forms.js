@@ -23,6 +23,7 @@ export default {
 "form.reviewer": "decided by a reviewer",
 "form.open_file": "Open this file",
 "form.ai_unsure": "AI was not sure about every number. Volunteers are reading the rest.",
+"form.with_reviewer": "Every number is read. A reviewer must check this form before we tally it.",
 "form.totals_differ": "The form gives this total twice, and the two do not match.",
 
 "flag.iebc_disregarded": "IEBC set this form aside. A reviewer is looking at it.",
@@ -36,6 +37,7 @@ export default {
 "flag.over_register_counted": "More votes than registered voters.",
 "flag.incomplete": "Some numbers are missing",
 "flag.differs_from_register": "The number of registered voters does not match the official list",
+"flag.posted_under_other": "IEBC posted this form under another polling station. The code printed on it shows that it belongs here.",
 "flag.same_file_two_stations": "The same photo was posted for two polling stations",
 "flag.row_sums_differ": "In some rows, the votes do not add up to the total",
 "flag.column_totals_differ": "Some totals at the bottom do not match the numbers above them",

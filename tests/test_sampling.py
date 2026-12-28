@@ -137,7 +137,7 @@ def test_the_same_answer_makes_a_number_checked_and_changes_nothing_else() -> No
     with tx() as c:
         found = c.execute("SELECT field, settled_by::text, answers_needed FROM field_results WHERE version_id = %s", (v,)).fetchall()
         [form] = c.execute(f"SELECT {CONFIRMED} AS confirmed FROM form_versions v JOIN forms f ON f.id = v.form_id WHERE v.id = %s", (v,))
-    assert {r["field"] for r in found if (r["settled_by"], r["answers_needed"]) == ("people", 3)} == CHECKED
+    assert {r["field"] for r in found if r["settled_by"] == "people" and r["answers_needed"]} == CHECKED
     assert form["confirmed"], "without the objected and disputed votes, which nobody was asked about"
     assert (version(v)["votes_status"], tally(e), e.ask()) == ("people_confirmed", 60, 0)
 

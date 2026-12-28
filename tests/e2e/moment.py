@@ -52,7 +52,7 @@ class Moment:
     def counted(self, f: Row) -> bool:
         """Should this station form be in the total? More votes than voters needs a reviewer's word."""
         v, r = self.versions.get(f["current_version_id"]), self.results[f["current_version_id"]]
-        if v is None or v["votes_status"] not in COUNTED or not set(self.votes) | set(OTHER) <= set(r):
+        if v is None or v["votes_status"] not in COUNTED or not {*self.votes, *OTHER} - {"registered"} <= set(r):
             return False
         votes = max(sum(r[x]["value"] or 0 for x in self.votes), r["total"]["value"] or 0, r["valid"]["value"] or 0)
         return votes + (r["rejected"]["value"] or 0) <= f["registered_voters"] or r["total"]["settled_by"] == "reviewer"

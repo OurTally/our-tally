@@ -9,7 +9,7 @@ from psycopg.types.json import Jsonb
 from app import checks, settle
 from app.checks import Value
 from app.db import Conn, Row, audit
-from app.settling.base import wrong_sum_accepted
+from app.settling.base import REGISTERED, wrong_sum_accepted
 
 TOTAL_ROW = "total"  # row_code of the printed column totals
 BAD_SUMS = ("row_sums_differ", "column_totals_differ", "column_totals_missing", "row_repeated")
@@ -158,7 +158,7 @@ def _compare(c: Conn, version_id: str, seat_id: int, stations: list[Row], every_
             result, differing = _compare_row(row["cells"], a, fields)
             save(row["row_code"], a, result, differing)
             if a and result == "differs":
-                recheck += [(a["id"], f, _value(row["cells"][f])) for f in differing]
+                recheck += [(a["id"], f, _value(row["cells"][f])) for f in differing if f != REGISTERED]
             if a and a["votes_status"] == "needs_people":
                 unsettled.append((a["id"], {f: _value(x) for f, x in row["cells"].items()}))
             if a and a["votes_status"] in (*settle.COUNTED, "needs_people") and "valid" in a["values"]:
@@ -220,6 +220,7 @@ def _compare_row(cells: Row, a: Row | None, fields: list[str]) -> tuple[str, lis
     if a["votes_status"] not in settle.COUNTED:
         return "not_settled_yet", []
     printed = {f: _value(x) for f, x in cells.items()}
+    fields = [f for f in fields if f != REGISTERED or f in a["values"]]
     readable = [f for f in fields if f in printed and printed[f].mark != "unreadable"]
     differing = [f for f in readable if f not in a["values"] or not _same(printed[f], a["values"][f])]
     if "valid" in differing and (checks.total_includes_rejected(a["values"]) or wrong_sum_accepted(a, a["values"])) and printed["valid"].value == checks.votes_cast(a["values"]):

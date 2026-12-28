@@ -108,6 +108,7 @@ export default {
 "field.valid_once": "Valid votes",
 "field.total": "Total valid votes",
 "field.registered": "Registered voters",
+"field.registered_listed": "Registered voters on IEBC's list",
 "field.rejected": "Rejected ballots",
 "field.objected": "Objected ballots",
 "field.disputed": "Disputed votes",

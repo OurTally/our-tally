@@ -47,14 +47,11 @@ def ward() -> Ward:
 def test_the_number_that_fits_both_is_taken_and_flagged(ward: Ward) -> None:
     v = unsure(ward)
     people(v, "candidate_1", n(61))
-    for f in ("candidate_2", "total", "valid"):  # it does not add up, so people were asked about the others
-        if f in tasks(v):
-            people(v, f, RIGHT[f])
-    assert value(v, "candidate_1") == 61
+    assert value(v, "candidate_1") == 61 and set(tasks(v, "reviewer")) == {"candidate_1"} and not tasks(v), "a reviewer looks at it"
     ward.read(ward.rows())
     assert (value(v, "candidate_1"), tasks(v), corrections(v)) == (60, {}, [(61, 60, "ai")])
     assert "iebc_number_used" in version(v)["flags"] and "sums_differ" not in version(v)["flags"]
-    assert version(v)["votes_status"] == "people_confirmed" and tally(ward) == 60
+    assert version(v)["votes_status"] == "ai_agreed" and tally(ward) == 60 and not tasks(v, "reviewer")
     assert ward.compared()[ward.codes[0]] == ("matches", [])
 
 

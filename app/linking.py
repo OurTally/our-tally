@@ -8,6 +8,7 @@ from app import settle
 from app.db import Conn, Row, audit, tx
 from app.errors import Problem
 from app.limits import keyed
+from app.swapped import was_moved
 from app.waiting import not_open, queue_held
 
 log = logging.getLogger("ourtally")
@@ -106,7 +107,7 @@ def _place(c: Conn, version_id: str, form_id: str | None, url: str, at: datetime
         c.execute("SELECT 1 FROM forms WHERE id = %s FOR NO KEY UPDATE", (form_id,))
         if _newest(c, form_id, version_id, at):
             settle.make_current(c, form_id, version_id)  # it reads the form again if its votes were not settled
-    else:
+    elif not was_moved(c, version_id):
         _two_places(c, version_id, url)
 
 

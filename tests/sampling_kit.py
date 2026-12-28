@@ -6,7 +6,7 @@ from settle_kit import Place, n, one, people, read_by, settle_ai, tasks, version
 from app import sampling
 from app.db import Row, tx
 
-CHECKED = votes().keys() - {"objected", "disputed"}
+CHECKED = votes().keys() - {"objected", "disputed", "registered"}
 VOTE_FIELDS = len(CHECKED)  # asked about on each form of these tests
 
 

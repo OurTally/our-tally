@@ -20,8 +20,9 @@ from app.db import Conn, Row, audit, tx
 from app.jobs import CHORE, queue
 
 log = logging.getLogger("ourtally.sampling")
-# Objected and disputed votes are in no total and mostly empty: volunteers get them only after a doubt or a mark.
-CHECKED = [f for f in settle.OTHER_VOTE_FIELDS if f not in NOT_VOTES]  # and every candidate, also a blank one
+# Objected and disputed votes are in no total and mostly empty: volunteers get them only after a doubt or a mark. Turnout uses
+# the register, so the registered voters on the paper need no check.
+CHECKED = [f for f in settle.OTHER_VOTE_FIELDS if f not in (*NOT_VOTES, "registered")]  # and every candidate, also a blank one
 PRIORITY = {"wrong_total": 2, "random": 3, "close": 4, "rest": 5}  # doubts and marks have 1 and 2
 IS_CHECKED = "(starts_with(r.field, 'candidate_') OR r.field = ANY(%(checked)s))"
 LIVE = "t.state IN ('open', 'reviewer') AND t.reason <> 'known'"

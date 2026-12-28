@@ -132,7 +132,7 @@ class Reader(Caller):
                     expected = ("not_settled_yet", set())
                 else:
                     a = m.results[version]
-                    wrong = {x for x, p in cells.items() if (p["value"], p["mark"]) != (a[x]["value"], a[x]["mark"])
+                    wrong = {x for x, p in cells.items() if (x in a or x != "registered") and (p["value"], p["mark"]) != (a[x]["value"], a[x]["mark"])
                              and not (p["mark"] == "dash_only" and a[x]["value"] == 0)}
                     expected = ("differs" if wrong else "matches", wrong)
                 assert (r["result"], set(r["differing"])) == expected, f"row {code}"

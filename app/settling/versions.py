@@ -78,6 +78,14 @@ def make_current(c: Conn, form_id: str, version_id: str) -> None:
         update_form(c, v, vote_fields(c, version_id))  # the register may have changed since this file was counted
 
 
+def let_go(c: Conn, *version_ids: str) -> None:
+    """Take files off their forms, so that each can be put on another one in this transaction. The forms must be locked."""
+    for v in [lock_version(c, x) for x in sorted(version_ids)]:
+        assert v
+        _cancel_work(c, v)
+    c.execute("UPDATE forms SET current_version_id = NULL WHERE current_version_id = ANY(%s)", (list(version_ids),))
+
+
 def _refresh(c: Conn, form: Row) -> None:
     if form["station_id"] is not None:
         derived.refresh_for_station(c, form["station_id"], form["seat_id"])

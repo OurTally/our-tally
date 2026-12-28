@@ -6,26 +6,37 @@ from app.checks import Value
 from app.db import Conn, Row
 from app.settling.accepting import accept
 from app.settling.asking import is_report
-from app.settling.base import doubtful, is_rejected, live_tasks, lock_version, saved_rows, setting, vote_fields
+from app.settling.base import (
+    REGISTERED,
+    doubtful,
+    is_rejected,
+    live_tasks,
+    lock_version,
+    saved_rows,
+    setting,
+    vote_fields,
+)
 from app.settling.state import update_form
 
 
 def settle_split(c: Conn, version_id: str, field: str, printed: Value) -> bool:
     """AI's readings of a candidate's votes split between two numbers. Take the one a B form prints, `printed`, when the
     officer's total fits it too. The form gets the flag `iebc_number_used`: this number is no check on IEBC any more.
-    Call it with the question to people already open: that question is closed. False: nothing changed, people decide.
+    Call it with the question already open: that question is closed. False: nothing changed, people decide.
     Never against a reviewer, as many people as a disputed number needs, or while someone's report is open."""
     v = lock_version(c, version_id)
     if v is None or is_rejected(v):
         return False
     live, settled = live_tasks(c, version_id), saved_rows(c, "field_results", version_id)
     task, ours, fields = live.get(field), settled.get(field), vote_fields(c, version_id)
-    if task is None or task["state"] != "open" or is_report(c, task) or {"whole_form", "station"} & live.keys():
+    # A number that volunteers settled waits with a reviewer only because the total does not fit it: see state.py.
+    asked = task is not None and (task["state"] == "open" or (task["reason"] == "doubt" and ours is not None and ours["settled_by"] == "people"))
+    if task is None or not asked or is_report(c, task) or {"whole_form", "station"} & live.keys():
         return False
     if ours and (ours["settled_by"] == "reviewer" or (ours["answers_needed"] or 0) >= setting(c, "answers_needed")["close_or_disputed"]):
         return False
     read = {f: r["read"] for f, r in settled.items() if f in fields} | {field: printed}
-    if set(read) != set(fields) or saved_rows(c, "proposed_results", version_id):
+    if {*fields} - {*read} - {REGISTERED} or saved_rows(c, "proposed_results", version_id):
         return False
     figures = {read[f].value for f in ("total", "valid")} - {None}
     if read["total"].value is None or figures != {checks.votes_cast(read)}:

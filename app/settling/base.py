@@ -12,6 +12,8 @@ COUNTED = ("ai_agreed", "people_confirmed", "under_review")
 READING = ("received", "preprocessed", "escalated")  # the AI is still working on it
 OWN_FLAGS = ("total_left_blank", "sums_differ", "total_includes_rejected", "over_register", "differs_from_register", "incomplete", "iebc_number_used",
              "iebc_votes_used")
+# Turnout and the limit on votes use the register, so the figure on the paper is shown but never waited for.
+REGISTERED = "registered"
 LIVE = "state IN ('open', 'reviewer') AND reason <> 'known'"
 NOT_USABLE = "not usable: "  # start of failed_reason on a version a reviewer rejected
 

@@ -8,7 +8,7 @@ ROOT = Path(__file__).parent.parent
 RULES = (
     "app/rule_files.py",
     # Which file belongs to which form, and which one is current.
-    "app/routes/uploads.py", "app/linking.py", "app/stations.py", "app/opening.py", "app/waiting.py",
+    "app/routes/uploads.py", "app/linking.py", "app/stations.py", "app/swapped.py", "app/opening.py", "app/waiting.py",
     "app/workers/which_station.py",
     "app/setup_kinds.py", "app/setup_changes.py", "app/routes/setup.py",
     # What AI reads, and when two readings agree.

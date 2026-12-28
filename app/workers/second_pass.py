@@ -10,6 +10,7 @@ from app import settle, storage
 from app.checks import NOT_READ, Value
 from app.db import Conn, Row, tx
 from app.jobs import RETRY, queue
+from app.settling.base import REGISTERED
 from app.workers import images, prompts
 from app.workers.agreeing import accept, paper_is_wrong, read_form, saved_readings, weigh
 from app.workers.form import Form, load, note, still
@@ -47,7 +48,7 @@ def read_again(form: Form) -> None:
     values, unsure = weigh(form, first)
     disputed = [f for f in form.fields if f in unsure and f in form.prep["boxes"]]
     q = both_question(form)
-    for_people = set() if form.prep["gate"] else {"total"}  # without an ink check no AI can settle it
+    enough = {REGISTERED} if form.prep["gate"] else {REGISTERED, "total"}  # without an ink check no AI can settle it
     for model in () if paper_is_wrong(form, first) else SECOND:
         try:
             there = answered(form, model, q)
@@ -56,7 +57,7 @@ def read_again(form: Form) -> None:
             continue
         if there:
             values, unsure = weigh(form, saved_readings(form, read_form(form)))
-            if unsure <= for_people:
+            if unsure <= enough:
                 break
     with tx() as c:
         if still(c, form):  # a note for staff: it never counts as a reading and never settles anything

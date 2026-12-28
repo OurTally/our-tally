@@ -1,6 +1,6 @@
 -- Rules across tables, which hold whatever the application does -------------------------------------------------
 
--- A form is counted only with all its numbers. Checked at commit, because a form settles in several steps.
+-- A form is counted only with all its numbers. Not the registered voters: turnout uses the register. Checked at commit, because a form settles in several steps.
 CREATE FUNCTION counted_form_is_whole() RETURNS trigger LANGUAGE plpgsql AS $$
 DECLARE version text;
 BEGIN
@@ -13,7 +13,7 @@ BEGIN
       WHERE v.id = version AND v.votes_status IN ('ai_agreed', 'people_confirmed', 'under_review')
         AND (f.station_id IS NULL OR NOT EXISTS (SELECT 1 FROM candidates WHERE seat_id = f.seat_id) OR EXISTS (
           SELECT 1 FROM (SELECT 'candidate_' || ballot_order FROM candidates WHERE seat_id = f.seat_id UNION ALL
-              VALUES ('total'), ('registered'), ('rejected'), ('objected'), ('disputed'), ('valid')) need (field)
+              VALUES ('total'), ('rejected'), ('objected'), ('disputed'), ('valid')) need (field)
           WHERE NOT EXISTS (SELECT 1 FROM field_results r WHERE r.version_id = v.id AND r.field = need.field)))) THEN
     RAISE EXCEPTION 'form % cannot be counted without all its numbers', version USING ERRCODE = 'check_violation';
   END IF;

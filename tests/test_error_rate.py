@@ -18,11 +18,11 @@ def test_the_rate_counts_only_finished_forms_of_the_random_sample() -> None:
     people(order[4], "candidate_1", n(50))  # not in the sample
     people(order[4], "candidate_2", n(50))
     r = e.rate()
-    assert (r["forms_checked"], r["forms_waiting"], r["numbers_checked"], r["numbers_wrong"]) == (1, 3, 6, 0)
+    assert (r["forms_checked"], r["forms_waiting"], r["numbers_checked"], r["numbers_wrong"]) == (1, 3, 5, 0)
     confirm(order[1])
     r = e.rate()
-    assert (r["forms_checked"], r["forms_waiting"], r["numbers_checked"], r["numbers_wrong"], r["forms_wrong"]) == (2, 2, 12, 2, 1)
-    assert (r["numbers"]["rate"], r["forms"]["rate"]) == (2 / 12, 1 / 2)
+    assert (r["forms_checked"], r["forms_waiting"], r["numbers_checked"], r["numbers_wrong"], r["forms_wrong"]) == (2, 2, 10, 2, 1)
+    assert (r["numbers"]["rate"], r["forms"]["rate"]) == (2 / 10, 1 / 2)
 
 
 def test_mistakes_found_before_the_check_still_count() -> None:
@@ -44,7 +44,7 @@ def test_a_form_found_unusable_is_wrong_in_every_number() -> None:
     with tx() as c:
         settle.reject_version(c, v, "wrong form", "reviewer")
     r = e.rate()
-    assert (r["forms_checked"], r["forms_not_usable"], r["forms_wrong"], r["numbers_wrong"], r["numbers_checked"]) == (1, 1, 1, 6, 6)
+    assert (r["forms_checked"], r["forms_not_usable"], r["forms_wrong"], r["numbers_wrong"], r["numbers_checked"]) == (1, 1, 1, 5, 5)
 
 
 def test_a_replaced_form_that_was_not_finished_is_left_out() -> None:

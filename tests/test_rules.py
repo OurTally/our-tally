@@ -44,7 +44,7 @@ def test_a_form_without_numbers_cannot_be_counted(v: str, status: str) -> None:
     assert "without all its numbers" in refused("UPDATE form_versions SET votes_status = %s WHERE id = %s", status, v)
 
 
-@pytest.mark.parametrize("field", sorted(votes()))
+@pytest.mark.parametrize("field", sorted(votes().keys() - {"registered"}))
 def test_a_counted_form_cannot_lose_a_number(agreed: str, field: str) -> None:
     refused("DELETE FROM field_results WHERE version_id = %s AND field = %s", agreed, field)
     refused("UPDATE field_results SET field = 'detail_x' WHERE version_id = %s AND field = %s", agreed, field)

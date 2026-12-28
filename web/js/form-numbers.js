@@ -13,7 +13,8 @@ export function totals(form) {
   const known = (cell) => cell && cell.mark !== "being_checked";
   const same = known(total) && known(valid) && total.mark === "written" && total.value === valid.value;
   return [
-    row("registered", registered),
+    known(registered) || !form.station?.registered_voters ? row("registered", registered)
+      : { label: t("field.registered_listed"), plain: num(form.station.registered_voters) },
     known(total) && typeof form.voted === "number" && { label: t("turnout.voted"), plain: num(form.voted) },
     known(total) && typeof form.turnout === "number" && { label: t("turnout.percent"), plain: `${percent(form.turnout)}%` },
     ...(same ? [row("total", total, t("field.valid_once"))] : [row("total", total), row("valid", valid)]),

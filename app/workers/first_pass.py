@@ -8,6 +8,7 @@ from procrastinate import JobContext
 from app import settle
 from app.db import tx
 from app.jobs import RETRY, enqueue, queue
+from app.settling.base import REGISTERED
 from app.workers.agreeing import accept, paper_is_wrong, read_form, saved_readings, weigh
 from app.workers.form import Form, load, note, still
 from app.workers.openrouter import CallFailed, Paused, PermanentError
@@ -80,9 +81,9 @@ def read(form: Form, picture: str) -> bool:
     else:
         ask_both(form, table_question(form), rows_question(form))
     values, doubtful = weigh(form, saved_readings(form, read_form(form)))
-    if doubtful:
+    if doubtful - {REGISTERED}:
         return False
-    accept(form, values, ())
+    accept(form, values, doubtful)
     return True
 
 

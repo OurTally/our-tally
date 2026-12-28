@@ -7,16 +7,18 @@ from app import checks, derived
 from app.checks import Value
 from app.db import Conn, Row, audit
 from app.settling.accepting import accept_proposals
-from app.settling.asking import add_task
+from app.settling.asking import add_task, is_report
 from app.settling.base import (
     COUNTED,
     OWN_FLAGS,
     READING,
+    REGISTERED,
     doubtful,
     live_tasks,
     lock_version,
     saved_rows,
     set_status,
+    setting,
     vote_fields,
     wrong_sum_accepted,
 )
@@ -26,9 +28,10 @@ def update_form(c: Conn, v: Row, fields: list[str], approved: bool = False) -> N
     """After any decision: accept proposals that are ready, work out flags and status, ask people about what became
     doubtful, and compare with the derived forms. `approved`: a reviewer has just typed every number."""
     version_id, counted = v["id"], v["votes_status"] in COUNTED
-    results, proposed, live = saved_rows(c, "field_results", version_id), saved_rows(c, "proposed_results", version_id), live_tasks(c, version_id)
+    _forget_unlisted(c, v)
+    results, proposed, live = saved_rows(c, "field_results", version_id), saved_rows(c, "proposed_results", version_id), _asked(c, version_id)
     rows = {f: r for f, r in (results | proposed).items() if f in fields}
-    missing = [f for f in fields if f not in rows]
+    missing = [f for f in fields if f not in rows and f != REGISTERED]
     if missing and v["votes_status"] in READING:
         return  # AI has not finished; this answer is kept for when it has
     read = {f: r["read"] for f, r in rows.items()}
@@ -40,13 +43,17 @@ def update_form(c: Conn, v: Row, fields: list[str], approved: bool = False) -> N
     if not missing and "sums_differ" in faults and not ask and any(f.startswith("candidate_") for f in doubts):
         # People confirmed every candidate and it still does not add up: now ask about the figures AI read.
         ask = [f for f in ("total", "valid") if f in rows and rows[f]["settled_by"] == "ai"]
-    unsure = {*ask, *(checking & set(doubts))}
+    second_look = _fits_another_way(c, v, rows, read) if not missing and "sums_differ" in faults and not any(
+        f.startswith("candidate_") for f in live) else []  # another vote that is still asked about may explain the sum
+    if second_look:
+        ask = []  # one clear suspect: no need to ask about the others
+    unsure = {*ask, *second_look, *(checking & set(doubts))}
 
     if approved and "over_register" in faults:
         v = v | {"over_approved": _figures(v, read)}
         c.execute("UPDATE form_versions SET over_approved = %s WHERE id = %s", (Jsonb(v["over_approved"]), version_id))
     held = _over_unapproved(v, read)
-    if counted and not missing and _over_unapproved(v, {f: results[f]["read"] for f in fields}):
+    if counted and not missing and _over_unapproved(v, {f: results[f]["read"] for f in fields if f in results}):
         counted = False  # the register changed under the numbers that are counted now
         if held:  # the proposed ones do not fit it either: they wait for a reviewer, not for helpers
             ask, unsure = [], set()
@@ -81,6 +88,8 @@ def update_form(c: Conn, v: Row, fields: list[str], approved: bool = False) -> N
     for f in ask:
         if f not in checking:
             add_task(c, version_id, "number", f, "doubt")
+    for f in second_look:
+        add_task(c, version_id, "number", f, "doubt", for_reviewer=True)
     if held and not unsure and not missing:
         add_task(c, version_id, "whole_form", "whole_form", "doubt", for_reviewer=True)
     if other_station and "station" not in live:
@@ -93,6 +102,45 @@ def update_form(c: Conn, v: Row, fields: list[str], approved: bool = False) -> N
     )
     if v["votes_status"] in COUNTED or status in (*COUNTED, "needs_people"):  # a B form may settle the last doubt
         derived.refresh_for_station(c, v["station_id"], v["seat_id"])
+
+
+def _forget_unlisted(c: Conn, v: Row) -> None:
+    """A few volunteers typed another number of registered voters than the register has. That is no proof against the officer,
+    who may have corrected it beside the box: we go by the register. After a report, enough people decide, and that stays."""
+    gone = c.execute("""DELETE FROM field_results WHERE version_id = %s AND field = %s AND settled_by = 'people' AND answers_needed < %s
+                        AND value IS DISTINCT FROM %s RETURNING as_written, value, mark""",
+                     (v["id"], REGISTERED, setting(c, "answers_needed")["close_or_disputed"], v["register"])).fetchone()  # fmt: skip
+    if gone:
+        audit(c, "system", "number_withdrawn", {"version_id": v["id"], "field": REGISTERED, "old": gone})
+
+
+def _asked(c: Conn, version_id: str) -> dict[str, Row]:
+    """The open tasks, without a doubt about the paper's registered voters: that needs no person, and holds no votes back.
+    A number AI settled before the register changed, a check and a report stay."""
+    live = live_tasks(c, version_id)
+    task = live.get(REGISTERED)
+    if task is None or task["reason"] not in ("doubt", "derived_mismatch") or is_report(c, task) or c.execute(
+            "SELECT 1 FROM field_results WHERE version_id = %s AND field = %s AND settled_by = 'ai'", (version_id, REGISTERED)).fetchone():
+        return live
+    c.execute("UPDATE tasks SET state = 'cancelled', closed_at = now() WHERE id = %s", (task["id"],))
+    c.execute("UPDATE claims SET state = 'not_needed' WHERE task_id = %s AND state = 'active'", (task["id"],))
+    audit(c, "system", "check_withdrawn", {"version_id": version_id, "field": REGISTERED})
+    del live[REGISTERED]
+    return live
+
+
+def _fits_another_way(c: Conn, v: Row, rows: Mapping[str, Row], read: Mapping[str, Value]) -> list[str]:
+    """Votes that a few volunteers typed, where an AI reading saw another number that makes the officer's total right. Digits
+    written over each other look like either. The sum may point at it but never decides: a reviewer looks."""
+    votes, figures = checks.votes_cast(read), {read[f].value for f in ("total", "valid")}
+    if votes is None or len(figures) != 1 or None in figures:
+        return []
+    few = [f for f, r in rows.items() if f.startswith("candidate_") and r["settled_by"] == "people"
+           and r["answers_needed"] < setting(c, "answers_needed")["close_or_disputed"]]
+    seen = c.execute("""SELECT DISTINCT x.field, x.value FROM readings r JOIN reading_values x ON x.reading_id = r.id
+                        WHERE r.version_id = %s AND r.generation = %s AND x.field = ANY(%s) AND x.value IS NOT NULL""",
+                     (v["id"], v["generation"], few)).fetchall()  # fmt: skip
+    return sorted({x["field"] for x in seen if {votes - (read[x["field"]].value or 0) + x["value"]} == figures})
 
 
 def _is_challenge(task: Row) -> bool:

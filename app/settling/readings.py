@@ -3,13 +3,23 @@ from collections.abc import Mapping
 
 from app.checks import Value
 from app.db import Conn, Row, audit
-from app.settling.base import doubtful, is_detail, live_tasks, lock_version, public, saved_rows, set_status, vote_fields
+from app.settling.base import (
+    REGISTERED,
+    doubtful,
+    is_detail,
+    live_tasks,
+    lock_version,
+    public,
+    saved_rows,
+    set_status,
+    vote_fields,
+)
 from app.settling.state import update_form
 
 
 def settle_ai(c: Conn, version_id: str, generation: int, values: dict[str, Value]) -> bool:
     """Accept what two different models read alike in this generation; the readings must already be saved.
-    Every vote field must be in `values`, already settled, or waiting for people (call open_task first), so nothing can
+    Every vote field but the registered voters must be in `values`, already settled, or waiting for people (call open_task first), so nothing can
     be forgotten. `values` may instead hold only details.
     False: nothing was accepted, because the form was replaced, restarted, already settled or is with people. Just stop.
     ValueError: the values fail a check, or no two readings support them. They should never have been sent here."""
@@ -31,7 +41,7 @@ def settle_ai(c: Conn, version_id: str, generation: int, values: dict[str, Value
     # A mark or an audit does not stop AI from reading. A number AI itself was unsure of is for people.
     new = {f: x for f, x in values.items() if f not in settled and not (f in live and live[f]["reason"] == "doubt")}
     if has_votes:
-        if missing := [f for f in fields if f not in values and f not in settled and f not in live]:
+        if missing := [f for f in fields if f not in values and f not in settled and f not in live and f != REGISTERED]:
             raise ValueError(f"not read and not waiting for people: {missing}")
         read = {f: r["read"] for f, r in settled.items() if f in fields} | {f: x for f, x in new.items() if f in fields}
         blank = {f for f, r in settled.items() if r["mark"] != "written"}

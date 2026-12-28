@@ -7,6 +7,8 @@ from typing import Any
 from app import checks, settle
 from app.checks import NOT_READ, Value
 from app.db import tx
+from app.settling.base import REGISTERED
+from app.swapped import put_right
 from app.workers import prompts
 from app.workers.form import Form, note, still
 from app.workers.reading import Values
@@ -55,7 +57,9 @@ def weigh(form: Form, readings: Sequence[Reading[Values]]) -> tuple[Values, set[
         if "rejected" in form.prep.get("crossed_out", ()) and b.seen["rejected"].mark == "dash_only" and seen["rejected"].mark == "blank":
             seen = seen | {"rejected": b.seen["rejected"]}  # a line that one of them saw, whichever answered first
         empty = checks.nothing_in(seen, form.prep)
-        found |= set(checks.problems(seen, form.register, empty)[0])
+        # The votes they read differently are left out of the sum: else one of them would put every other vote in doubt.
+        unclear = {f: NOT_READ for f in found if f in form.names}
+        found |= set(checks.problems(seen | unclear, form.register, empty - unclear.keys())[0])
         found |= {f for f in checks.problems(b.seen, form.register, form.prep["empty_boxes"])[0] if f in checks.NOT_VOTES}
         newest = [r for r in readings if r.picture == readings[-1].picture and readings[-1].picture not in (a.picture, b.picture)]
         agreed = {f: [(x, y) for x, y in allowed if others(f, [x]) == others(f, [y])] for f in form.fields}
@@ -116,7 +120,7 @@ def accept(form: Form, values: Values, doubtful: Iterable[str]) -> None:
             settle.open_task(c, form.version_id, "whole_form", "whole_form", "doubt", generation=form.generation)
             return
         for f in form.fields:
-            if f in asking:
+            if f in asking - {REGISTERED}:
                 settle.open_task(c, form.version_id, "number", f, "doubt", generation=form.generation)
         # The ink check saw writing where both models saw only a line: kept, so that these can be found and checked again.
         note(c, form, dash_on_ink=[f for f in checks.NOT_VOTES if f in values and f not in asking and f not in empty
@@ -124,3 +128,6 @@ def accept(form: Form, values: Values, doubtful: Iterable[str]) -> None:
         settle.settle_ai(c, form.version_id, form.generation, {f: x for f, x in values.items() if f not in asking})
         if not settle.settle_wrong_sum(c, form.version_id):
             settle.leave_to_reviewer(c, form.version_id)
+    if form.prep.get("other_station"):
+        with tx() as c:
+            put_right(c, form.version_id)

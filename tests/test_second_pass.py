@@ -102,7 +102,7 @@ def test_a_one_lost_on_the_border_is_not_taken_for_a_rejected_ballot(place: Plac
     assert status == "needs_people" and {"candidate_1", "candidate_2"} <= asked
 
 
-@pytest.mark.parametrize("field", [f for f in GOOD if f not in ("objected", "disputed")])
+@pytest.mark.parametrize("field", [f for f in GOOD if f not in ("objected", "disputed", "registered")])
 def test_a_line_on_writing_goes_to_people_in_every_box_that_matters(place: Place, models: Models, field: str) -> None:
     line = GOOD | {field: "-"}
     status, settled, asked = state(escalate(place, models, line, line, line))
@@ -113,13 +113,6 @@ def test_a_blank_total_filled_in_by_every_model_goes_to_people(place: Place, mod
     version = escalate(place, models, GOOD, GOOD, GOOD, empty_boxes=["total"])
     status, settled, asked = state(version)
     assert status == "needs_people" and "total" in asked and "total" not in settled
-
-
-def test_a_register_misread_by_every_model_goes_to_people(place: Place, models: Models) -> None:
-    wrong = GOOD | {"registered": "2000"}
-    version = escalate(place, models, wrong, wrong, wrong)
-    status, settled, asked = state(version)
-    assert (status, asked) == ("needs_people", {"registered"}) and "registered" not in settled
 
 
 def test_without_an_ink_check_the_total_always_goes_to_people(place: Place, models: Models) -> None:

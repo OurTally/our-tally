@@ -68,7 +68,7 @@ def test_2_station_forms_are_read_by_ai(world: World) -> None:
         if n != LATE:
             assert world.scraper.upload(p)["current"], n
     m = world.check(every_form=True)
-    waiting = {AI_UNSURE, PEOPLE_SPLIT, BAD_SUM, OVER, OTHER_REGISTER, SMALL_PHOTO}
+    waiting = {AI_UNSURE, PEOPLE_SPLIT, BAD_SUM, OVER, SMALL_PHOTO}
     for n in set(range(STATIONS)) - {LATE}:
         s = world.state(n, m)
         assert (s["tallied"], s["votes_status"]) == ((False, "needs_people") if n in waiting else (True, "ai_agreed")), (n, s["asked"])
@@ -143,11 +143,11 @@ def test_6_helpers_agree_and_disagree(world: World) -> None:
     s = world.state(SWAPPED, m)
     # The closer look at the marked number saw what people see. No AI ever saw their other number, so a reviewer must.
     assert (s["tallied"], s["numbers"]["candidate_1"]["value"], s["asked"]) == (True, 34, {"candidate_2"})
-    for n in (AI_UNSURE, OTHER_REGISTER, SMALL_PHOTO, EMPTY_BOX, WARD_DIFFERS):
+    for n in (AI_UNSURE, SMALL_PHOTO, EMPTY_BOX, WARD_DIFFERS):
         assert (world.state(n, m)["votes_status"], world.state(n, m)["tallied"]) == ("people_confirmed", True), n
     bad_sum = world.state(BAD_SUM, m)  # the ward form has the same votes, so nobody was asked
     assert (bad_sum["votes_status"], bad_sum["tallied"], bad_sum["flags"]) == ("ai_agreed", True, ["sums_differ", "iebc_votes_used"])
-    assert "differs_from_register" in world.state(OTHER_REGISTER, m)["flags"]
+    assert world.state(OTHER_REGISTER, m)["numbers"]["registered"] == {"mark": "being_checked"}, "the page shows the register's own"
     assert world.state(EMPTY_BOX, m)["numbers"]["candidate_4"]["mark"] == "blank"
     with_reviewer = {(m.versions[t["version_id"]]["sha256"], t["field"]) for t in m.live if t["state"] == "reviewer"}
     papers = world.papers

@@ -36,8 +36,8 @@ FIELD_HIDDEN = """(NOT counted AND EXISTS (SELECT 1 FROM tasks t
 # because people must see why a form is not in the tally. A form that adds up other forms always keeps its flags.
 FLAGS = f"""CASE WHEN f.station_id IS NOT NULL AND NOT {COUNTED} AND (
       (SELECT count(*) FROM field_results r WHERE r.version_id = v.id
-         AND ({VOTES} OR r.field IN ('registered', 'rejected', 'objected', 'disputed')))
-        < 6 + (SELECT count(*) FROM candidates WHERE seat_id = f.seat_id)
+         AND ({VOTES} OR r.field IN ('rejected', 'objected', 'disputed')))
+        < 5 + (SELECT count(*) FROM candidates WHERE seat_id = f.seat_id)
       OR EXISTS (SELECT 1 FROM tasks t WHERE t.version_id = v.id AND t.state IN ('open', 'reviewer')
         AND t.reason <> 'known' AND t.kind IN ('number', 'whole_form')))
     THEN array(SELECT x FROM unnest(v.flags) x WHERE x NOT IN ('total_left_blank', 'differs_from_register'))
