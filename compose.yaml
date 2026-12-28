@@ -1,0 +1,49 @@
+# Local stack. Production uses the same images, with Cloudflare R2 in place of the s3 service.
+x-app: &app
+  build: .
+  env_file: [{path: .env, required: false}]
+  environment: &env
+    DATABASE_URL: postgresql://ourtally:ourtally@db:5432/ourtally
+    S3_ENDPOINT: http://s3:7070
+    S3_ACCESS_KEY: ourtally
+    S3_SECRET_KEY: ourtally-local-only
+    S3_BUCKET: ourtally-forms
+  depends_on:
+    setup: {condition: service_completed_successfully}
+  restart: unless-stopped
+
+services:
+  db:
+    image: docker.io/library/postgres:18
+    environment: {POSTGRES_USER: ourtally, POSTGRES_PASSWORD: ourtally, POSTGRES_DB: ourtally}
+    volumes: ["db:/var/lib/postgresql"]
+    ports: ["127.0.0.1:55432:5432"]
+    healthcheck: {test: ["CMD-SHELL", "pg_isready -U ourtally"], interval: 2s, timeout: 3s, retries: 30}
+
+  s3:                                       # S3-compatible storage backed by a plain folder
+    image: docker.io/versity/versitygw:latest
+    command: ["--port", ":7070", "posix", "/data"]
+    environment: {ROOT_ACCESS_KEY: ourtally, ROOT_SECRET_KEY: ourtally-local-only}
+    volumes: ["s3:/data"]
+    ports: ["127.0.0.1:57070:7070"]
+
+  setup:                                    # creates the tables, the queues and the bucket, then exits
+    <<: *app
+    command: ["python", "-m", "app.setup"]
+    depends_on: {db: {condition: service_healthy}, s3: {condition: service_started}}
+    restart: "no"
+
+  api:
+    <<: *app
+    command: ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000", "--proxy-headers"]
+    ports: ["127.0.0.1:58000:8000"]
+
+  preprocess:                               # queue 1: ordinary computing
+    <<: *app
+    command: ["python", "-m", "app.workers.run", "preprocess", "--jobs", "2"]
+
+  readers:                                  # queues 2 and 3: AI reading, mostly waiting on the network
+    <<: *app
+    command: ["python", "-m", "app.workers.run", "first_pass", "second_pass", "--jobs", "20"]
+
+volumes: {db: {}, s3: {}}
