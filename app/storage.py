@@ -40,6 +40,7 @@ def put_original(data: bytes, media_type: str) -> tuple[str, str]:
     except ClientError as e:
         if e.response["ResponseMetadata"]["HTTPStatusCode"] != 412:  # 412: we already have it
             raise
+        get(key)  # fails if what is stored is damaged
     return digest, key
 
 
@@ -51,7 +52,10 @@ def put(key: str, data: bytes, media_type: str) -> None:
 
 
 def get(key: str) -> bytes:
-    return client().get_object(Bucket=settings.s3_bucket, Key=key)["Body"].read()
+    data = client().get_object(Bucket=settings.s3_bucket, Key=key)["Body"].read()
+    if key.startswith("originals/") and sha256(data) != key.split("/")[1].split(".")[0]:
+        raise RuntimeError(f"stored file does not match its hash: {key}")
+    return data
 
 
 def ensure_bucket() -> None:

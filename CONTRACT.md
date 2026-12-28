@@ -28,11 +28,17 @@ and ward form `…/live/12/3/B/004/F36B-004-019-0094-000-00.PDF`.
 - `open_task(c, version_id, kind, field, reason) -> str | None` create or reuse the live task; sets `under_review` or `needs_people`
 - `is_current(c, version_id) -> bool`
 `Value` is a frozen dataclass: `as_written: str`, `value: int | None`, `mark: "written"|"blank"|"dash_only"|"unreadable"`.
-All lock the version row first (`FOR UPDATE`), and do nothing if the form was replaced. `generation` must match.
+- `make_current(c, form_id, version_id) -> None` the only way to point a form at a version: cancels the old version's open tasks and claims, removes comparisons that used it, writes the audit row
+- `reprocess(c, version_id, reason) -> int` raise `generation`, cancel its open tasks and claims, enqueue `preprocess`
+Lock order everywhere: `forms` row, then `form_versions` row, then `tasks` row, then `field_results`. Check `current_version_id` again while holding the form lock.
+All lock the form and version rows first (`FOR UPDATE`), and do nothing if the form was replaced. `generation` must match.
 When a station form's votes settle, it calls `app.derived.refresh_for_station(c, station_id, seat_id)`.
 
 ## Checks before AI agreement counts (app/checks.py)
 Two different models agree on every vote field, value and mark. Candidates sum to `total`; `total` = `valid`. `registered` equals the station register. Votes plus rejected do not exceed registered. A box the ink check says is empty must not hold a number. Any failure escalates, then goes to people. Faults on the paper itself are flags, not reasons to change a number.
+
+## JSON numbers
+`claims.answer`, `derived_rows.cells` and task results use `{field: {"as_written", "value", "mark"}}`. The database refuses a value on anything not `written`.
 
 ## Queues
 `preprocess` -> `first_pass` -> `second_pass`, each `task(version_id, generation)`. Then people, through `tasks`.

@@ -1,11 +1,25 @@
 """The three queues, held in Postgres. People's work is the `tasks` table, not a queue."""
-from procrastinate import App, PsycopgConnector, RetryStrategy
+import random
+
+from procrastinate import App, BaseRetryStrategy, PsycopgConnector, RetryDecision
+from procrastinate.jobs import Job
 
 from app.config import settings
 from app.db import Conn
 
 QUEUES = ("preprocess", "first_pass", "second_pass")
-RETRY = RetryStrategy(max_attempts=5, exponential_wait=4)
+
+
+class Retry(BaseRetryStrategy):
+    """Five tries in all, with longer and randomised waits so failed jobs do not all return at once."""
+
+    def get_retry_decision(self, *, exception: BaseException, job: Job) -> RetryDecision | None:
+        if job.attempts >= 4:
+            return None
+        return RetryDecision(retry_in={"seconds": int(4 ** (job.attempts + 1) * random.uniform(0.5, 1.5))})
+
+
+RETRY = Retry()
 queue = App(
     connector=PsycopgConnector(conninfo=settings.database_url),
     import_paths=["app.workers.preprocess", "app.workers.first_pass", "app.workers.second_pass"],
@@ -18,6 +32,7 @@ def enqueue(c: Conn, name: str, version_id: str, generation: int, priority: int 
     if name not in QUEUES:
         raise ValueError(name)
     lock = f"{name}:{version_id}:{generation}"
+    c.execute("SELECT pg_advisory_xact_lock(hashtextextended(%s, 0))", (lock,))  # two callers at once: the second sees the job
     c.execute(
         """SELECT procrastinate_defer_jobs_v2(ARRAY[ROW(%s, %s, %s, %s, %s,
              jsonb_build_object('version_id', %s::text, 'generation', %s::int), NULL, NULL)::procrastinate_job_to_defer_v2])
