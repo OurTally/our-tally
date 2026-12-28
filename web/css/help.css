@@ -17,6 +17,7 @@
 .close-up.tall { position: sticky; top: 0; z-index: 1; height: 34vh; overflow: auto; }
 .page-help .stack > .close-up ~ .plain, .page-help .stack > .close-up ~ .soft { order: 2; }
 .page-help .stack > .close-up ~ details { order: 3; }
+.pass-on { justify-content: center; }
 #answer-problem:empty { margin-top: -.9rem; }
 .narrow label[for=answer] { font-weight: 400; font-size: 1.25rem; }
 .narrow input.answer { height: 76px; padding-block: 0; font: 700 2.75rem/1 var(--plain); letter-spacing: .05em; border-width: 3px; }
@@ -71,7 +72,7 @@
   .page-help .stack:has(> .close-up) { grid-template-columns: minmax(0, 1.4fr) minmax(20rem, 1fr); column-gap: 3rem; --photo: 240px; }
   .page-help .stack:has(> .close-up) > * { grid-column: 1 / -1; }
   .page-help .stack:has(> .close-up) > :is(.close-up, .close-up ~ .plain, .close-up ~ .soft) { grid-column: 1; }
-  .page-help .stack:has(> .close-up) > .close-up ~ :is(form, .share, details) { grid-column: 2; }
+  .page-help .stack:has(> .close-up) > .close-up ~ :is(form, .pass-on, .share, details) { grid-column: 2; }
   .page-help .stack:has(> .share) > .close-up { grid-row: span 2; }
   .page-help .box img { max-height: none; }
   .close-up.tall { top: 1rem; height: calc(100vh - 2rem); }

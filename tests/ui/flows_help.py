@@ -47,9 +47,11 @@ def help_and_answer(_: BrowserContext, page: Page) -> None:
     page.get_by_role("button", name="See the whole form").click()
     shot(page, "help-whole-form")
     page.get_by_role("button", name="Close", exact=True).click()
+    page.locator("#work summary", has_text="I can't read it").click()  # Skip is in sight without it
     before = fake()["skips"]
     page.get_by_role("button", name="Skip").click()
-    expect(page.get_by_role("button", name="Skip")).to_be_hidden()
+    ready(page)
+    page.wait_for_timeout(500)
     assert fake()["skips"] == before + 1
 
 

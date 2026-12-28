@@ -165,8 +165,7 @@ async function giveBack(mine, how, body, failed, note) {
 /** When the number cannot be read, or the picture is wrong. */
 function cannotRead(mine, whole) {
   return h("details", {}, h("summary", {}, t("help.cannot")), h("div", { class: "stack" },
-    h("div", { class: "actions" }, !whole && h("button", { type: "button", onclick: () => answer(mine, { mark: "unreadable", as_written: "" }) }, t("help.unreadable")),
-      h("button", { type: "button", onclick: () => giveBack(mine, "skip", undefined, say) }, t("help.skip"))),
+    !whole && h("button", { type: "button", onclick: () => answer(mine, { mark: "unreadable", as_written: "" }) }, t("help.unreadable")),
     whatIsWrong(mine, (problem, failed) => giveBack(mine, "flag", { problem }, failed, t("help.wrong_thanks"))),
     h("button", { type: "button", class: "plain", onclick: () => openPhoto(mine.whole_form_url, t("help.whole_photo")) }, t("help.see_form"))));
 }
@@ -200,7 +199,7 @@ function draw(mine, image, notice, thanks) {
     mine.row_label && h("p", { class: "row-label" }, mine.row_label),
     !whole && !words ? rowPicture(mine, label, image)
       : image ? h("button", { type: "button", class: whole ? "close-up tall" : "close-up box", onclick: () => openPhoto(src, label) }, image) : failed()].flat().filter(Boolean));
-  form.after(...[n > 0 && shareAfter(n, thanks), cannotRead(mine, whole)].filter(Boolean));
+  form.after(...[h("button", { type: "button", class: "full pass-on", onclick: () => giveBack(mine, "skip", undefined, say) }, t("help.skip")), n > 0 && shareAfter(n, thanks), cannotRead(mine, whole)].filter(Boolean));
   entry = now;
   now?.renew(draft?.claim === mine.claim_id ? draft.typed : "");
   if (another) image?.classList.add("new"); // two numbers can look alike: people must see that this is the next one
