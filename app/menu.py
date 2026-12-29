@@ -37,15 +37,17 @@ def _menu(election: str, office: str, now: str, path: str) -> str:
     results = _link(f"/{election}", t("menu.home"), "page" if now == "/" else "")
     seats = [_link(_seat(election, office, o), t(f"office.{o}"), "true" if o == office else "") for o in OFFICES]
     by = election.startswith("by-") or path == "/by-elections"
-    if election and not by:
-        seats.append(_link(f"/{election}/parties", t("party.title"), "true" if path.startswith(f"/{election}/parties") else ""))
     seat = (office or OFFICES[0]).replace("_", "-")
     kinds = [_link(f"/{GENERAL}/{seat}", t("menu.general"), "true" if election and not by and election != LAST else ""),
              _link(f"/{LAST}/{seat}", t("menu.last_general"), "true" if election == LAST else ""),
              _link("/by-elections", t("menu.by_elections"), "true" if by else "")]
+    # A by-election is one race, so there the link goes to the last general election.
+    general = election if election and not by else LAST
+    at_parties = "page" if path == f"/{general}/parties" else "true" if path.startswith(f"/{general}/parties/") else ""
+    parties = _link(f"/{general}/parties", t("party.title"), at_parties)
     others = [_link(at, t(f"menu.{name}"), "page" if now == at else "")
               for at, name in (("/find", "browse"), ("/help", "help"), ("/leaderboard", "leaders"), ("/faq", "faq"))]
-    return "\n".join([f'<div class="drop">{_drop("election", kinds)}</div>', f'<div class="drop beside">{results}{_drop("seat", seats)}</div>', *others])
+    return "\n".join([f'<div class="drop">{_drop("election", kinds)}</div>', f'<div class="drop beside">{results}{_drop("seat", seats)}</div>', parties, *others])
 
 
 def _seat(election: str, office: str, wanted: str) -> str:

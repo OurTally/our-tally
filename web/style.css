@@ -217,7 +217,7 @@ th.n, td.n { text-align: right; padding-inline: .75rem 0; width: min(7rem, 35vw)
   .logo, .page-help .logo { height: 60px; }
   .brand { margin-right: .5rem; }
   .menu { display: none; }
-  .top .wide { display: flex; gap: 1.6rem; white-space: nowrap; }
+  .top .wide { display: flex; gap: clamp(.8rem, 1.5vw, 1.6rem); white-space: nowrap; }
   .wide a { padding-block: .65rem; color: var(--ink); font-weight: 700; text-decoration: none; }
   .wide a:hover { text-decoration: underline; }
   .wide .drop { display: flex; align-items: center; }

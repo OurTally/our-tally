@@ -46,6 +46,6 @@ def test_the_parties_of_a_general_election_have_pages(site: Site, monkeypatch: p
     site.status("open")
     only(monkeypatch, site)
     at = f"/{slug(site)}/parties"
-    assert f'href="{at}" aria-current="true">Parties' in get(site, at)
+    assert f'href="{at}" aria-current="page">Parties' in get(site, at)
     assert 'id="parties"' in get(site, at + "/p2")
-    assert "/parties" not in get(site, "/faq?election=by-election-2025-11")
+    assert f'href="/{menu.LAST}/parties">Parties' in get(site, "/faq?election=by-election-2025-11")
