@@ -2,6 +2,7 @@
 from fastapi import APIRouter
 
 from app import addresses
+from app.called import short_name
 from app.db import Row
 from app.parties import party
 from app.routes.public import Version, keep
@@ -26,7 +27,7 @@ PLACES = f"""WITH {SLOTS}, n AS (SELECT {{part}} AS id, min(seat_id) AS seat_id,
 def leaders(election_id: str, office: Office, area: Id | None = None, v: Version = 0) -> Row:
     """`places` are the races inside `area`, or in the country without it. Where one race covers more than `area`, they are
     the areas directly inside. `leader` is null without votes, when the first two have the same (`tie`), and while only one
-    candidate has a number. `parties` counts races, so it is empty when there is one race. `led` and `behind` count only races with a leader."""
+    candidate has a number. `called` is the name in the headline of that race. `parties` counts races, so it is empty when there is one race. `led` and `behind` count only races with a leader."""
     return keep(("leaders", election_id, area, office), lambda: _leaders(election_id, office, area))
 
 
@@ -60,7 +61,7 @@ def _place(p: Row, names: list[Row], votes: Row) -> tuple[Row, list[Row]]:
     tie = known and len(rows) > 1 and rows[0]["votes"] == rows[1]["votes"]
     first = rows[0] if known and not tie else None
     return {**p, "tie": tie, "leader": first and {
-        "name": first["name"], "party": party(first["party"]), "votes": first["votes"],
+        "name": first["name"], "called": short_name(first, rows), "party": party(first["party"]), "votes": first["votes"],
         "ahead_by": first["votes"] - rows[1]["votes"] if len(rows) > 1 else None}}, rows if known else []
 
 

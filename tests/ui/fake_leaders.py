@@ -14,7 +14,7 @@ def leaders(election: str, office: str, area: int = 1) -> Row:
     level = max(LEVEL[AREAS[area]["kind"]] + 1, VOTED.get(office, 1))
     leading = [("Achieng Rosemary Naliaka", "Orange Democratic Movement"), ("Barasa Peter", "Independent")]
     places = [{"id": a["id"], "code": a["code"], "name": a["name"], "seat_id": 1, "forms_total": 12, "tallied": 8, "tie": False,
-               "address": f"/2027/{office}/{a['slug']}", "leader": {"name": name, "party": party(of), "votes": 900, "ahead_by": 120}}
+               "address": f"/2027/{office}/{a['slug']}", "leader": {"name": name, "called": name.split()[0], "party": party(of), "votes": 900, "ahead_by": 120}}
               for a, (name, of) in zip([a for a in AREAS.values() if LEVEL[a["kind"]] == level], leading * 4, strict=False)]
     many = VOTED.get(office, 1) and len(places) > 1
     return {"places": places, "parties": [{**party(of), "led": 1, "tied": 0, "behind": n} for n, (_, of) in enumerate(leading, 1)] if many else []}

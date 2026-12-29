@@ -77,6 +77,7 @@
 .swatch.tied { background: repeating-linear-gradient(45deg, var(--ink) 0 3px, var(--paper) 3px 8px); }
 .all tbody .party { display: flex; align-items: center; gap: .6rem; }
 .all tbody .party > span { min-width: 0; }
+@media (max-width: 30em) { .all tbody .soft.party { display: block; } .all .soft.party .symbol { width: 22px; height: 22px; margin-right: .4rem; vertical-align: -5px; } } /* the name keeps the whole width */
 .party .swatch { width: 9px; height: 30px; border: 0; }
 .parties + button { margin-top: 1.25rem; }
 .symbol { flex: none; width: 28px; height: 28px; background: #fff; }

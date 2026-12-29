@@ -1,6 +1,5 @@
 // Who leads in every race of one office: the colours of the map, its key, and in how many races each party leads.
 import { api, h, num, query, t } from "./common.js";
-import { shortName } from "./called.js";
 import { symbol } from "./symbol.js";
 
 const LEVELS = ["county", "constituency", "ward"];
@@ -40,8 +39,8 @@ const swatch = (colour) => { const i = h("i", { class: "swatch" }); if (colour) 
 
 /** The words beside the colours on the map. */
 export function keyList(races) {
-  const all = keyOf(races), { places, one } = races, people = all.map((x) => x.leader);
-  const name = (x) => (one ? [shortName(x.leader, people), " ", h("span", { class: "soft" }, partyShort(x.leader.party))] : partyShort(x.leader.party));
+  const all = keyOf(races), { places, one } = races;
+  const name = (x) => (one ? [x.leader.called, " ", h("span", { class: "soft" }, partyShort(x.leader.party))] : partyShort(x.leader.party));
   return h("ul", { class: "map-key" }, all.slice(0, FEW).map((x) => h("li", {}, swatch(x.colour), h("span", {}, name(x)))),
     all.length > FEW && h("li", {}, t("map.others", { n: all.length - FEW })),
     places.some((p) => p.tie) && h("li", {}, h("i", { class: "swatch tied" }), t("map.tie")),

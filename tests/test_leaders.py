@@ -37,6 +37,11 @@ def test_races_are_added_up_by_party() -> None:
     assert races[0][0]["leader"]["ahead_by"] == 4 and races[0][0]["leader"]["party"]["code"] == "021"
 
 
+def test_the_name_is_the_one_in_the_headline() -> None:
+    names = [{"candidate": "candidate_1", "name": "Njeru Leo Muthende", "party": UDA}, {"candidate": "candidate_2", "name": "Njeru Ruben Muriithi", "party": ODM}]
+    assert _place(PLACE, names, {"candidate_1": 9, "candidate_2": 1})[0]["leader"]["called"] == "Muthende"
+
+
 def test_the_leaders_follow_the_tally(site: Site) -> None:
     v = site.settled(A1, (45, 55))
     county = sql("SELECT id FROM areas WHERE election_id = %s AND kind = 'county'", site.id)[0]["id"]

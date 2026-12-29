@@ -32,7 +32,7 @@ app.include_router(fake_helping.router)
 
 # Pages the real server fills with numbers. Here they stay empty, so that the scripts have to draw all of it.
 @app.get("/")
-@app.get("/2027/{rest:path}")
+@app.get("/{year:int}/{rest:path}")
 @app.get("/by-election-2026-11/{rest:path}")
 def results_page(request: Request, rest: str = "") -> Response:
     return show(request, "home")
