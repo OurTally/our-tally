@@ -47,5 +47,7 @@ def test_the_parties_of_a_general_election_have_pages(site: Site, monkeypatch: p
     only(monkeypatch, site)
     at = f"/{slug(site)}/parties"
     assert f'href="{at}" aria-current="page">Parties' in get(site, at)
-    assert 'id="parties"' in get(site, at + "/p2")
+    one = get(site, at + "/p2")
+    assert 'id="parties"' in one and "<title>P2, " in one and "not official" in one
+    assert site.web.get(at + "/nobody", headers={"Accept": "text/html"}).status_code == 404
     assert f'href="/{menu.LAST}/parties">Parties' in get(site, "/faq?election=by-election-2025-11")

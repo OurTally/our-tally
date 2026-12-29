@@ -7,6 +7,7 @@ from pathlib import Path
 from app.db import Row
 
 LISTED: list[Row] = json.loads((Path(__file__).parent / "parties.json").read_text())
+FACTS: Row = json.loads((Path(__file__).parent / "party_facts.json").read_text())
 INDEPENDENT = "independent"
 NOTHING: Row = dict.fromkeys(("code", "name", "short", "colour", "symbol"))
 
@@ -20,6 +21,13 @@ def _letters(name: str) -> str:
 
 
 BY_NAME = {_letters(name): p for p in LISTED for name in (p["name"], *p["also"])}
+
+
+def facts(slug: str) -> Row | None:
+    """What the register says about a party, word for word. By address and not by code: a party's earlier name has what an older register said."""
+    if not (found := FACTS["parties"].get(slug)):
+        return None
+    return {**{k: x for k, x in found.items() if k != "register"}, "source": FACTS["registers"][found["register"]]}
 
 
 def party(name: str | None) -> Row:

@@ -14,6 +14,11 @@ export default {
 "search.share": "Not official. Open the page for the latest votes and the forms.",
 "search.picture": "{site}. Volunteer tally. Not official. Open the link for the latest votes.",
 
+"search.parties.title": "Parties, {election}",
+"search.parties.about": "The seats where each party leads in the {election}. Volunteer tally, not official and not linked to IEBC.",
+"search.party.title": "{party}, {election}",
+"search.party.about": "{party} in the {election}, seat by seat and by county. Volunteer tally, not official and not linked to IEBC or any party.",
+
 "search.find.title": "Find your polling station",
 "search.find.about": "Find a polling station and see its election forms and votes. We cannot tell you where you are registered. Ask IEBC.",
 "search.faq.title": "How the volunteer tally works",

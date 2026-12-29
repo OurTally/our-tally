@@ -1,5 +1,5 @@
 // How the parties do in a whole general election: all of them seat by seat, or one party with its regions and counties.
-import { $, api, h, lastPart, load, named, num, openElections, resultsPage, show, t, titled } from "./common.js";
+import { $, api, day, h, lastPart, load, named, num, openElections, resultsPage, show, t, titled } from "./common.js";
 import { share } from "./lead.js";
 import { change, inPlace, keepUp, quiet } from "./live.js";
 import { fullName, partyName } from "./races.js";
@@ -72,11 +72,21 @@ function byRegion(p) {
       h("summary", {}, name, h("span", {}, words(some))), h("ul", {}, some.map(line))))))];
 }
 
+/** What the Registrar's register says, word for word. */
+function about(p) {
+  const f = found.facts;
+  if (!f) return null;
+  const line = (k, words, n) => words && h("div", {}, h("dt", {}, t(`party.about.${k}`, { n })), h("dd", {}, words));
+  return [h("h2", {}, t("party.about")), h("p", {}, t(f.now ? "party.was" : "party.is", { name: fullName(p), now: f.now, day: day(f.registered) })),
+    h("dl", { class: "about" }, ["symbol", "colours", "slogan", "office"].map((k) => line(k, f[k])), line("earlier", f.earlier.join(", "), f.earlier.length)),
+    h("p", { class: "soft" }, h("a", { href: f.source.link }, t("party.source", { date: f.source.date })))];
+}
+
 function oneParty() {
   const p = found.party;
-  titled(fullName(p));
+  titled(`${fullName(p)}, ${election.name}`);
   return [trail([election.name, `/${election.slug}`], [t("party.title"), page()], [p.short ?? partyName(p)]),
-    h("h1", {}, symbol(p.symbol), fullName(p)), bySeat(p), byRegion(p)];
+    h("h1", {}, symbol(p.symbol), fullName(p)), bySeat(p), about(p), byRegion(p)];
 }
 
 const draw = () => show(box, one ? oneParty() : everyParty());

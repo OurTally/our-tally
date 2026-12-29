@@ -5,7 +5,7 @@ from typing import Any
 import pytest
 from public_site import A1, Site, account, auth, fresh_answers, our_address, roomy_limits, site, sql, web
 
-from app.parties import LISTED, _letters, _slug, party
+from app.parties import FACTS, LISTED, _letters, _slug, facts, party
 from app.routes.leaders import by_party, standing
 from app.routes.performance import _region, _together
 
@@ -87,4 +87,7 @@ def test_every_party_has_its_own_address() -> None:
     for p in LISTED:
         codes.setdefault(_slug(p["short"]), set()).add(p["code"])
     assert all(len(found) == 1 for found in codes.values())
+    # An address with the facts of another party would show them as its own.
+    assert set(FACTS["parties"]) == {_slug(p["short"]) for p in LISTED} and len(FACTS["parties"]) == len(LISTED)
+    assert facts("independent") is None and (facts("wdm") or {})["now"] == "Wiper Patriotic Front (WPF)"
     assert [_region(c) for c in ("006", "007", "036", "047", "048")] == ["Coast", "North Eastern", "Rift Valley", "Nairobi", None]

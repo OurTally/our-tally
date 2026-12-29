@@ -3,7 +3,7 @@ from fastapi import APIRouter
 
 from app.addresses import OFFICES
 from app.db import Row
-from app.parties import party
+from app.parties import facts, party
 from app.routes.leaders import by_party, races_in, standing
 from app.routes.public import Version, keep
 from app.routes.reads import public_reads
@@ -25,12 +25,13 @@ def parties(election_id: str, v: Version = 0) -> Row:
 
 @reads.get("/elections/{election_id}/parties/{slug}")
 def one_party(election_id: str, slug: str, v: Version = 0) -> Row:
-    """One party, and its figures in every county with a seat. For the president the county counts as one place."""
+    """One party, and its figures in every county with a seat. For the president the county counts as one place.
+    `facts` is what the register of the Registrar of Political Parties says. It is null when the party is not in it."""
     whole = keep(("parties", election_id), lambda: _parties(election_id))
     found = next((p for p in whole["parties"] if p["slug"] == slug), None)
     if not found:
         raise missing("party")
-    return {"party": found, "offices": whole["offices"], "counties": [
+    return {"party": found, "facts": facts(slug), "offices": whole["offices"], "counties": [
         {**{k: x for k, x in a.items() if k != "parties"}, "seats": a["parties"].get(found["key"], {})} for a in whole["counties"]]}
 
 

@@ -13,6 +13,9 @@
 #parties summary::after { content: ""; flex: none; width: .55rem; height: .55rem; margin-right: .3rem; border: solid currentColor; border-width: 0 2px 2px 0; transform: translateY(-.2em) rotate(45deg); }
 #parties details[open] > summary::after { transform: translateY(.1em) rotate(225deg); }
 #parties summary > span { margin-left: auto; }
+.about { margin: 1rem 0; }
+.about div { display: grid; grid-template-columns: 8.5rem 1fr; gap: 1rem; padding: .6rem 0; border-bottom: 1px solid var(--rule); }
+.about dd { margin: 0; overflow-wrap: anywhere; }
 .regions { list-style: none; padding: 0; margin: 0; max-width: none; border-top: 1px solid var(--rule); }
 .regions > li { margin: 0; border-bottom: 1px solid var(--rule); }
 .regions ul { list-style: none; padding: 0 0 .75rem 1.2rem; max-width: none; }

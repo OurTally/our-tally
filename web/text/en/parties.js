@@ -11,5 +11,14 @@ export default {
 "party.shows_candidates": "Number of candidates",
 "party.leads_of": "{n} of {all}",
 "party.leads_seats": "Seats where it leads",
-"party.leads_counties": "Counties where it leads"
+"party.leads_counties": "Counties where it leads",
+"party.about": "About the party",
+"party.is": "{name} is a political party in Kenya. Its certificate of registration is from {day}.",
+"party.was": "{name} is the earlier name of {now}, a political party in Kenya. The certificate under this name is from {day}.",
+"party.about.symbol": "Symbol",
+"party.about.colours": "Colours",
+"party.about.slogan": "Slogan",
+"party.about.office": "Head office",
+"party.about.earlier": {"one": "Earlier name", "other": "Earlier names"},
+"party.source": "From the register of the Registrar of Political Parties, {date}"
 }

@@ -2,7 +2,7 @@
 And the same races party by party."""
 from fastapi import APIRouter, Request, Response
 
-from app.parties import party
+from app.parties import facts, party
 from app.routes.web import show
 from tests.ui.fake_data import AREAS, Row
 from tests.ui.fake_state import problem
@@ -44,7 +44,7 @@ def one_party(election: str, slug: str) -> Row:
     found = next((p for p in PARTIES if p["slug"] == slug), None)
     if not found:
         raise problem(404, "not_found", "No such party.")
-    return {"party": found, "offices": OFFICES, "counties": [
+    return {"party": found, "facts": facts(slug), "offices": OFFICES, "counties": [
         {"code": a["code"], "name": a["name"], "slug": a["slug"], "region": region, "races": races, "seats": {o: n for o, n in found["seats"].items() if o in races}}
         for a, region, races in ((AREAS[2], "Coast", {"president": 1, "mp": 2, "mca": 1}), (AREAS[3], "Eastern", {"president": 1}))]}
 
