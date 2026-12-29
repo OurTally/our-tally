@@ -36,9 +36,9 @@ def help_bot_check(_: BrowserContext, page: Page) -> None:
     page.reload()
     page.get_by_role("button", name="Start").click()
     expect(page.locator(".close-up")).to_be_visible()
-    policies = {path: page.request.get(BASE + path).headers["content-security-policy"] for path in ("/help", "/", "/review", "/web/js/bot.js")}
+    policies = {path: page.request.get(BASE + path).headers["content-security-policy"] for path in ("/help", "/", "/review", "/web/sw.js")}
     assert "script-src 'self' https://challenges.cloudflare.com;" in policies["/help"], policies
-    assert not any("cloudflare" in policies[path] for path in ("/", "/review", "/web/js/bot.js")), policies
+    assert not any("cloudflare" in policies[path] for path in ("/", "/review", "/web/sw.js")), policies
     fake("/normal", "POST")
     assert "cloudflare" not in page.request.get(BASE + "/help").headers["content-security-policy"]
 

@@ -21,7 +21,7 @@ router = APIRouter(include_in_schema=False)
 
 NOTHING: Mapping[str, str] = {}
 TYPES = {".css": "text/css", ".js": "text/javascript", ".json": "application/json", ".svg": "image/svg+xml", ".png": "image/png", ".webp": "image/webp",
-         ".webmanifest": "application/manifest+json", ".woff2": "font/woff2"}
+         ".ico": "image/x-icon", ".webmanifest": "application/manifest+json", ".woff2": "font/woff2"}
 STATIC = {f"{p.relative_to(WEB)}": p for p in WEB.rglob("*") if p.suffix in TYPES}
 VERSIONED = {n: p for n, p in STATIC.items() if p.suffix in (".js", ".css", ".json")}
 FOREVER = "public, max-age=31536000, immutable"
@@ -34,12 +34,13 @@ SECURITY = {
     "Referrer-Policy": "same-origin",
     "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
 }
+PARTS = ("text/css", "text/javascript", "font/woff2", "image/webp", "image/png")
 LEVELS = 50  # that people can share
 TITLES = {  # pages for everyone have words of their own in web/text/en/search.js
     "station": "title.station", "form": "title.form", "compare": "title.compare", "review": "foot.reviewers", "admin": "title.admin",
-    "leaderboard": "leaders.title", "names": "names.title", "parties": "party.title", "missing": "missing.title", "home": "home.title",
+    "names": "names.title", "parties": "party.title", "missing": "missing.title", "home": "home.title",
 }
-SEARCHED = ("faq", "find", "corrections", "downloads")  # with the results pages, all that search engines may show
+SEARCHED = ("faq", "find", "corrections", "downloads", "by-elections")  # with the results pages, all that search engines may show
 NOW = {"home": "/", "upcoming": "/", "station": "/find", "form": "/find", "compare": "/find"}  # the menu entry each page belongs to
 
 
@@ -89,7 +90,9 @@ def send(request: Request, body: bytes, media_type: str, cache: str = "no-cache"
     font = media_type == "font/woff2"  # already compressed, and a changed font gets a new name
     if font:
         cache = FOREVER
-    reply = Response(body, media_type=media_type, headers={**SECURITY, "Cache-Control": cache})
+    # What a browser never opens as a page needs no rules for pages: they are longer than some of our scripts.
+    rules = {} if media_type in PARTS and not request.url.path.endswith("/sw.js") else SECURITY
+    reply = Response(body, media_type=media_type, headers={**rules, "Cache-Control": cache})
     return small(request, reply, compress=not font and not media_type.startswith("image/png"))
 
 

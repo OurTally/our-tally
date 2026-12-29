@@ -21,6 +21,10 @@ export default {
 
 "search.find.title": "Find your polling station",
 "search.find.about": "Find a polling station and see its election forms and votes. We cannot tell you where you are registered. Ask IEBC.",
+"search.by-elections.title": "Kenya by-election results, volunteer tally",
+"search.by-elections.about": "By-elections in Kenya, each with the votes and the polling station forms. Volunteer tally, not official and not linked to IEBC.",
+"search.leaderboard.title": "Volunteer leaderboard",
+"search.leaderboard.about": "The volunteers who read the most numbers from election forms, under names they chose. Not official and not linked to IEBC.",
 "search.faq.title": "How the volunteer tally works",
 "search.faq.about": "How volunteers and AI read Kenya’s election forms, and what we do about mistakes. Not official.",
 "search.downloads.title": "Download the volunteer tally",

@@ -82,9 +82,10 @@ const finished = () => election.status === "closed" || (forms().tallied > 0 && f
 
 function results() {
   const { offices, path, result } = now, rows = result ? ranked(result.candidates) : [], far = forms();
+  const here = `${officeName(office)}, ${path.at(-1)?.name ?? t("home.kenya")}`;
   return [trail(path, offices),
-    result && h("h1", { class: "hide-text" }, `${officeName(office)}, ${path.at(-1)?.name ?? t("home.kenya")}`), // the headline is no title: it changes
-    (!result || result.missing < result.forms_total) && h("section", { class: "wrap lead", "data-nosnippet": Boolean(result) }, result ? lead(result, rows) : h("h1", {}, t(`home.choose_${NEXT[path.length]}`))),
+    result && h("h1", { class: "hide-text" }, here), // the headline is no title: it changes
+    (!result || result.missing < result.forms_total) && h("section", { class: "wrap lead", "data-nosnippet": Boolean(result) }, result ? lead(result, rows) : h("h1", {}, h("span", { class: "hide-text" }, `${here}. `), t(`home.choose_${NEXT[path.length]}`))),
     progress(far, result && areaTurnout(result))];
 }
 /** The candidates of one race, or the parties where there are many races. */

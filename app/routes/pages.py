@@ -1,4 +1,5 @@
 """The public pages that hold numbers: results, forms and polling stations. The server writes them in full."""
+from dataclasses import replace
 from html import escape
 from typing import Any
 
@@ -179,20 +180,22 @@ def results(request: Request, place: Place, at_home: bool = False) -> Response:
     slugs = [a["slug"] for a in place.path]
     result = _result(place)
     far = result or {k: sum(a[k] for a in inner) for k in ("tallied", "waiting", "missing")}
-    # Only pages that say something of their own: where a seat is voted for, and every level for president.
-    own = result is not None and bool(result["candidates"]) and (office == "president" or len(slugs) == LEVEL[office])
-    head = pages.area_head(place, addresses.area(e, office, slugs), own)
-    if at_home and "by-election" not in e:
-        head = Head(t("search.home.title", year=e[:4]), t("search.home.about", year=e[:4]), "/", t("search.share"), searchable=True)
     above = ["" if n in only else addresses.area(e, office, slugs[:n]) for n in range(len(slugs))]
     first = offices(place.election["id"])[0] == office  # then the address of the election leads to this seat
     links = ["" if first and not any(above[:1]) else f"/{e}", *above, ""]
+    steps = pages.area_steps(place, links)
+    # Every place that people are led to: those with votes, and those that lead on to them. app/routes/search.py lists the same.
+    own = bool(result["candidates"]) if result else bool(inner)
+    head = pages.area_head(place, addresses.area(e, office, slugs), own and (office == "president" or len(slugs) <= LEVEL[office]), steps)
+    if at_home and "by-election" not in e:
+        head = Head(t("search.home.title", year=e[:4]), t("search.home.about", year=e[:4]), "/", t("search.share"), searchable=True)
+    head = replace(head, first=at_home)
     below = ""
     if len(slugs) == 3:  # the landing page of a by-election in one ward stays short: the list is on the ward's own page
         below = pages.to_stations(place, f"{addresses.area(e, office, slugs)}#places", sum(far[k] for k in ("tallied", "waiting", "missing"))) \
             if at_home else pages.to_stations(place, find_page.address(place))
     return show(request, "home", head, cache=FRESH, fills={
-        "<!--area-->": pages.area_top(place, result, far, links), "<!--candidates-->": who_leads.candidates(result) if result else "",
+        "<!--area-->": pages.area_top(place, result, far, steps), "<!--candidates-->": who_leads.candidates(result) if result else "",
         "<!--places-->": below if len(slugs) == 3 else
         pages.inside(place, [(addresses.area(e, office, [*slugs, a["slug"]]), a["name"], a) for a in inner])})
 

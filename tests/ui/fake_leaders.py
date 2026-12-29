@@ -2,6 +2,7 @@
 And the same races party by party."""
 from fastapi import APIRouter, Request, Response
 
+from app import party_page
 from app.parties import facts, party
 from app.routes.web import show
 from tests.ui.fake_data import AREAS, Row
@@ -51,5 +52,7 @@ def one_party(election: str, slug: str) -> Row:
 
 @router.get("/{year:int}/parties")
 @router.get("/{year:int}/parties/{slug}")
-def parties_page(request: Request) -> Response:
-    return show(request, "parties")
+def parties_page(request: Request, year: int, slug: str = "") -> Response:
+    election: Row = {"id": "e", "slug": str(year), "name": "Example general election 2027"}
+    body = party_page.one(election, one_party("e", slug)) if slug else party_page.everyone(election, parties("e"))
+    return show(request, "parties", fills={"<h1>Parties</h1>": body})

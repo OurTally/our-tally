@@ -7,13 +7,14 @@ from collections.abc import Iterable
 from dataclasses import dataclass
 from html import escape
 
-from app import addresses
+from app import addresses, structured
 from app.addresses import Place
 from app.config import settings
 from app.db import Row
 from app.who_leads import headline, ranked, two
 from app.words import in_words, t, when
 
+Steps = list[tuple[str, str]]  # (address, name) of each step of the path at the top. No address: it would lead straight back here
 LEVEL = {"president": 0, "governor": 1, "senator": 1, "woman_representative": 1, "mp": 2, "mca": 3}  # where the seat is voted for
 NEXT = ("county", "constituency", "ward")
 
@@ -28,6 +29,8 @@ class Head:
     picture_says: str = ""
     shared_as: str = ""  # when a preview of its own is wanted at another address than `address`
     searchable: bool = False  # search engines may show it, once SEARCH_ON is true
+    steps: Steps | None = None  # the path at the top of the page
+    first: bool = False  # the landing page, which says who we are
 
 
 def head(h: Head) -> str:
@@ -39,7 +42,8 @@ def head(h: Head) -> str:
         f"<title>{escape(t('site.title', page=h.title))}</title>", f'<meta name="description" content="{escape(h.about)}">',
         *([f'<link rel="canonical" href="{escape(ours + h.address)}">'] if h.address else []),
         *(f'<meta property="{k}" content="{escape(v)}">' for k, v in tags.items()),
-        '<meta name="twitter:card" content="summary_large_image">'])
+        '<meta name="twitter:card" content="summary_large_image">',
+        *([structured.who_we_are(ours)] if h.first else [structured.path(ours, h.steps)] if h.steps and h.searchable else [])])
 
 
 def where(path: list[Row]) -> str:
@@ -48,14 +52,14 @@ def where(path: list[Row]) -> str:
     return ", ".join(reversed(names)) or t("home.kenya")
 
 
-def area_head(place: Place, address: str, searchable: bool) -> Head:
+def area_head(place: Place, address: str, searchable: bool, steps: Steps | None = None) -> Head:
     office, last = t(f"search.office.{place.office}"), place.path[-1] if place.path else None
     kind = "area.title" if last else "country.title"
     if place.election["slug"].startswith("by-"):  # the whole seat, or a part of it
         kind = "by_election.title" if len(place.path) == LEVEL[place.office] else "by_election.inside"
     name = where(place.path[-1:]) if last and last["kind"] == "ward" else last["name"] if last else t("home.kenya")
     return Head(t(f"search.{kind}", election=place.election["name"], place=name, office=office, year=str(place.election["held_on"].year)),
-                t("search.area.about", election=place.election["name"], office=office, where=where(place.path)), address, t("search.share"), searchable=searchable)
+                t("search.area.about", election=place.election["name"], office=office, where=where(place.path)), address, t("search.share"), searchable=searchable, steps=steps)
 
 
 # A results page -----------------------------------------------------------------------------------------------
@@ -91,7 +95,7 @@ def _turnout(r: Row) -> str:
             f"<p>{escape(said)}</p>{over}</details>")
 
 
-def trail(steps: list[tuple[str, str]], inner: str = "") -> str:
+def trail(steps: Steps, inner: str = "") -> str:
     """Where a page is: the election, the seat and the places, each with its address. The last one is the page itself."""
     items = [f'<li><a href="{escape(a)}">{escape(name)}</a></li>' if a else f"<li><span>{escape(name)}</span></li>" for a, name in steps[:-1]]
     return (f'<nav class="trail" aria-label="{escape(t("home.where"))}"><ol class="{inner}">{" ".join(items)} '
@@ -110,15 +114,19 @@ def way_to(place: Place, here: str) -> str:
     return trail([(f"/{e}", called(place.election)), *((addresses.area(e, place.office, slugs[:n]), name) for n, name in enumerate(names)), ("", here)])
 
 
-def area_top(place: Place, result: Row | None, far: Row, above: list[str]) -> str:
-    """`above`: the addresses of the election, the seat and every area. Empty for a step that would lead straight back here."""
+def area_steps(place: Place, above: list[str]) -> Steps:
+    """`above`: the addresses of the election, the seat and every area."""
+    return [*zip(above, [called(place.election), t(f"office.{place.office}"), *(p["name"] for p in place.path)], strict=True)]
+
+
+def area_top(place: Place, result: Row | None, far: Row, steps: Steps) -> str:
     office, rows = t(f"office.{place.office}"), ranked(result["candidates"]) if result else []
-    path = trail([*zip(above, [called(place.election), office, *(p["name"] for p in place.path)], strict=True)], "wrap")
+    path, name = trail(steps, "wrap"), f"{escape(office)}, {escape(where(place.path))}"
     if result is None:
         choose = escape(t(f"home.choose_{NEXT[len(place.path)]}"))
-        return f'{path}<section class="wrap lead" data-server><h1>{choose}</h1></section>' + progress(far)
+        return f'{path}<section class="wrap lead" data-server><h1><span class="hide-text">{name}. </span>{choose}</h1></section>' + progress(far)
     updated = f'<p class="off">{escape(t("home.updated", time=when(result["updated_at"])))}</p>' if result["tallied"] and result["updated_at"] else ""
-    title = f'{path}<h1 class="hide-text">{escape(office)}, {escape(where(place.path))}</h1>'
+    title = f'{path}<h1 class="hide-text">{name}</h1>'
     if result["missing"] == result["forms_total"]:  # nobody leads: how far we are says it all
         return title + progress(far)
     return (f'{title}<section class="wrap lead" data-nosnippet data-server>'
