@@ -1,103 +1,39 @@
 # yaml-language-server: $schema=https://render.com/schema/render.yaml.json
-# OurTally on Render: choose New > Blueprint and this repository. What to fill in, and what it costs: ops/README.md.
+# The website on Render's free plan, to show it to people: New > Blueprint and this repository. Free has no workers, so
+# nothing is read there. The whole system on paid plans: ops/render-paid.yaml. More: ops/README.md.
 databases:
   - name: ourtally-db
     region: frankfurt                       # the nearest to Kenya
-    plan: 0.5c-1g
+    plan: free                              # 1 GB, and it ends 30 days after it was made
     postgresMajorVersion: "18"              # older ones lack what app/setup_kinds.py uses
     databaseName: ourtally
-    user: ourtally                          # the owner. Only the setup before a deploy uses it
-    diskSizeGB: 5
+    user: ourtally                          # the owner. Only the setup at the start uses it
     ipAllowList: []                         # nobody from the internet
 
-envVarGroups:
-  - name: ourtally-login                    # the restricted login of the website and the workers
-    envVars:
-      - {key: DATABASE_URL, value: "postgresql://"}   # the rest is in PGHOST, PGDATABASE, PGUSER and PGPASSWORD
-      - {key: PGUSER, value: ourtally_app}
-      - {key: PGPASSWORD, generateValue: true}
-
 services:
-  - type: worker                            # looks after the others, and sets up the database before each deploy
-    name: ourtally-watch
-    runtime: docker
-    region: frankfurt
-    plan: 0.5c-512mb
-    autoDeployTrigger: checksPass
-    preDeployCommand: ./ops/render_setup.sh
-    dockerCommand: ./ops/render_watch.sh
-    maxShutdownDelaySeconds: 60
-    envVars:
-      - {fromGroup: ourtally-login}
-      - {key: PGHOST, fromDatabase: {name: ourtally-db, property: host}}
-      - {key: PGDATABASE, fromDatabase: {name: ourtally-db, property: database}}
-      - {key: OWNER_DATABASE_URL, fromDatabase: {name: ourtally-db, property: connectionString}}
-      - {key: DB_POOL_SIZE, value: "2"}
-      - {key: ALERT_WEBHOOK, sync: false}
-      - {key: S3_ENDPOINT, sync: false}     # the storage is asked for once, here. The others copy it
-      - {key: S3_BUCKET, sync: false}
-      - {key: S3_ACCESS_KEY, sync: false}
-      - {key: S3_SECRET_KEY, sync: false}
-      - {key: S3_REGION, value: auto}
-
   - type: web
     name: ourtally
     runtime: docker
     region: frankfurt
-    plan: 1c-2g
+    plan: free                              # 512 MB. It sleeps after 15 minutes without visitors
     autoDeployTrigger: checksPass
     healthCheckPath: /healthz
+    dockerCommand: ./ops/render_free.sh
     envVars:
-      - {fromGroup: ourtally-login}
+      - {key: DATABASE_URL, value: "postgresql://"}   # the rest is in PGHOST, PGDATABASE, PGUSER and PGPASSWORD
       - {key: PGHOST, fromDatabase: {name: ourtally-db, property: host}}
       - {key: PGDATABASE, fromDatabase: {name: ourtally-db, property: database}}
-      - {key: S3_ENDPOINT, fromService: {type: worker, name: ourtally-watch, envVarKey: S3_ENDPOINT}}
-      - {key: S3_BUCKET, fromService: {type: worker, name: ourtally-watch, envVarKey: S3_BUCKET}}
-      - {key: S3_ACCESS_KEY, fromService: {type: worker, name: ourtally-watch, envVarKey: S3_ACCESS_KEY}}
-      - {key: S3_SECRET_KEY, fromService: {type: worker, name: ourtally-watch, envVarKey: S3_SECRET_KEY}}
+      - {key: PGUSER, value: ourtally_app}  # the restricted login of the website
+      - {key: PGPASSWORD, generateValue: true}
+      - {key: OWNER_DATABASE_URL, fromDatabase: {name: ourtally-db, property: connectionString}}
+      - {key: DB_POOL_SIZE, value: "10"}
+      - {key: S3_ENDPOINT, sync: false}     # storage for the forms, such as Cloudflare R2. Render has none
+      - {key: S3_BUCKET, sync: false}
+      - {key: S3_ACCESS_KEY, sync: false}
+      - {key: S3_SECRET_KEY, sync: false}
       - {key: S3_REGION, value: auto}
-      - {key: DB_POOL_SIZE, value: "20"}
       - {key: SECRET_KEY, generateValue: true}
       - {key: TURNSTILE_SITE_KEY, sync: false}
       - {key: TURNSTILE_SECRET, sync: false}
       - {key: CLIENT_IP_HEADER, value: CF-Connecting-IP}   # Cloudflare stands in front of Render and always writes it itself
-      - {key: SEARCH_ON, value: "false"}    # SITE_URL: Render's own address, until you add one with your domain
-
-  - type: worker                            # queue 1. It opens untrusted files. Render cannot cut it off from the internet
-    name: ourtally-preprocess
-    runtime: docker
-    region: frankfurt
-    plan: 1c-2g
-    autoDeployTrigger: checksPass
-    dockerCommand: python -m app.workers.run preprocess
-    maxShutdownDelaySeconds: 300            # longer than a running job gets to finish: GRACE in app/workers/run.py
-    envVars:
-      - {fromGroup: ourtally-login}
-      - {key: PGHOST, fromDatabase: {name: ourtally-db, property: host}}
-      - {key: PGDATABASE, fromDatabase: {name: ourtally-db, property: database}}
-      - {key: S3_ENDPOINT, fromService: {type: worker, name: ourtally-watch, envVarKey: S3_ENDPOINT}}
-      - {key: S3_BUCKET, fromService: {type: worker, name: ourtally-watch, envVarKey: S3_BUCKET}}
-      - {key: S3_ACCESS_KEY, fromService: {type: worker, name: ourtally-watch, envVarKey: S3_ACCESS_KEY}}
-      - {key: S3_SECRET_KEY, fromService: {type: worker, name: ourtally-watch, envVarKey: S3_SECRET_KEY}}
-      - {key: S3_REGION, value: auto}
-      - {key: DB_POOL_SIZE, value: "6"}
-
-  - type: worker                            # queues 2 and 3: AI reading
-    name: ourtally-readers
-    runtime: docker
-    region: frankfurt
-    plan: 1c-2g
-    autoDeployTrigger: checksPass
-    dockerCommand: python -m app.workers.run first_pass second_pass
-    maxShutdownDelaySeconds: 300
-    envVars:
-      - {fromGroup: ourtally-login}
-      - {key: PGHOST, fromDatabase: {name: ourtally-db, property: host}}
-      - {key: PGDATABASE, fromDatabase: {name: ourtally-db, property: database}}
-      - {key: S3_ENDPOINT, fromService: {type: worker, name: ourtally-watch, envVarKey: S3_ENDPOINT}}
-      - {key: S3_BUCKET, fromService: {type: worker, name: ourtally-watch, envVarKey: S3_BUCKET}}
-      - {key: S3_ACCESS_KEY, fromService: {type: worker, name: ourtally-watch, envVarKey: S3_ACCESS_KEY}}
-      - {key: S3_SECRET_KEY, fromService: {type: worker, name: ourtally-watch, envVarKey: S3_SECRET_KEY}}
-      - {key: S3_REGION, value: auto}
-      - {key: DB_POOL_SIZE, value: "20"}
-      - {key: OPENROUTER_API_KEY, sync: false}
+      - {key: SEARCH_ON, value: "false"}
