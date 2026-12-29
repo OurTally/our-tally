@@ -43,6 +43,16 @@ def test_no_address_is_stored_and_one_ipv6_home_is_one_network() -> None:
         assert not c.execute("SELECT 1 FROM rate_limits WHERE who LIKE '%%10.%%' OR who LIKE '%%2001%%'").fetchall()
 
 
+def test_behind_a_proxy_only_its_own_header_says_who_the_visitor_is(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Otherwise one person could look like many networks, and agree with their own answers."""
+    direct = limits.network(call("10.0.0.1"))
+    monkeypatch.setattr(limits.settings, "client_ip_header", "CF-Connecting-IP")
+    said = lambda **headers: limits.network(Request({"type": "http", "client": ("10.9.9.9", 1), "headers": [
+        (k.replace("_", "-").encode(), v.encode()) for k, v in headers.items()]}))
+    assert said(cf_connecting_ip="10.0.0.1") == said(cf_connecting_ip="10.0.0.1", x_forwarded_for="10.0.0.7") == direct
+    assert said(x_forwarded_for="10.0.0.1") == said(x_forwarded_for="10.0.0.2") == said(cf_connecting_ip="made up")
+
+
 def test_a_visit_continues_until_a_quiet_spell_or_a_new_network() -> None:
     with tx() as c:
         c.execute("INSERT INTO helpers (id, cookie_sha) VALUES ('hlp_s', 'cookie-s')")

@@ -18,3 +18,5 @@ COPY ops ops
 COPY web web
 COPY app app
 USER app
+# The website, for a host that starts the image without a command. compose.yaml and render.yaml name what each service runs
+CMD ["sh", "-c", "exec uvicorn app.main:app --host 0.0.0.0 --port ${PORT:-8000} --no-access-log"]

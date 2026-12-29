@@ -7,6 +7,7 @@ from pydantic import BaseModel, Field
 
 from app import settle, waiting
 from app.auth import cookie_sha
+from app.config import settings
 from app.db import Conn, Row, tx
 from app.errors import Problem
 from app.jobs import enqueue
@@ -33,7 +34,7 @@ def report(body: Report, request: Request, response: Response) -> Row:
     if not reporter:
         cookie = secrets.token_urlsafe(32)
         response.set_cookie("reporter", cookie, max_age=365 * 86400, httponly=True, samesite="strict",
-                            secure=request.url.scheme == "https")
+                            secure=settings.site_url.startswith("https://"))
         reporter = cookie_sha(cookie)
     with tx() as c:
         save_report(c, body, reporter, network(request), cookie_sha(helper) if helper else None)

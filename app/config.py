@@ -1,5 +1,5 @@
 """All settings come from the environment."""
-from pydantic import Field
+from pydantic import AliasChoices, Field
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -31,7 +31,9 @@ class Settings(BaseSettings):
     turnstile_secret: str = ""  # Cloudflare's bot check for new helpers. Empty: it always passes, only when local
     turnstile_site_key: str = ""  # its public half, sent to the browser
     poll_seconds: int = Field(default=120, ge=10, le=3600)  # a page asks for new results this often when its live stream is broken
-    site_url: str = "http://localhost:58000"  # passkeys only work on exactly this address
+    # Passkeys only work on exactly this address. Render fills in the second name by itself
+    site_url: str = Field(default="http://localhost:58000", validation_alias=AliasChoices("site_url", "render_external_url"))
+    client_ip_header: str = ""  # who the visitor is, from a header that the proxy in front always writes itself. Empty: the connection
     search_on: bool = False  # SEARCH_ON=true: search engines may show the results pages. Off until launch
     vapid_private_key: str = ""  # signs the messages that invite helpers. Empty: no invitations
     local: bool = False  # LOCAL=true, on your own computer only: also starts with missing or well-known secrets

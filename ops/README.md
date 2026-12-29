@@ -14,6 +14,27 @@ docker compose exec api python -m app.staff_cli invite HANDLE admin
 password and rights of `ourtally_app`, the login the API and workers use. Its rights are in `db/grants.sql`: it can add
 to the audit log, readings, sightings and corrections, but never change or remove them. A new table needs a line there.
 
+## Run on Render
+
+In Render choose New > Blueprint and this repository. `render.yaml` makes the database, the website and three workers
+together: a single web service made by hand has no database and stops at once. Render asks for:
+
+| Setting | Value |
+| --- | --- |
+| `S3_ENDPOINT`, `S3_BUCKET`, `S3_ACCESS_KEY`, `S3_SECRET_KEY` | storage for the forms, such as Cloudflare R2. Render has none |
+| `TURNSTILE_SITE_KEY`, `TURNSTILE_SECRET` | from Cloudflare Turnstile, for the address of the website. Without them it does not start |
+| `OPENROUTER_API_KEY` | AI reading. Empty: forms wait |
+| `ALERT_WEBHOOK` | where alerts go. May stay empty |
+
+- At the prices of December 2026 the plans in the file cost about $100 a month, without the storage of the forms.
+- `ourtally-watch` sets up the database before each deploy. The others restart until it has done so the first time.
+- Service accounts need the owner's rights. In the shell of `ourtally-watch`:
+  `DATABASE_URL="$OWNER_DATABASE_URL" python -m app.service_accounts create scraper`. The first admin, in the shell of
+  `ourtally`: `python -m app.staff_cli invite HANDLE admin`.
+- With your own domain, add `SITE_URL` to `ourtally`. Passkeys work on exactly one address.
+- Everyone can open a website on Render. `ops/backup.sh` does not work there: use the backups of Render's database.
+- Render cannot cut `ourtally-preprocess`, which opens untrusted files, off from the internet as `compose.yaml` does.
+
 ## The first test numbers
 
 Volunteers' answers count only after they get some test numbers right. At first no number is proved yet, so two staff each

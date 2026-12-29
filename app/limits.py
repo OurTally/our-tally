@@ -46,7 +46,8 @@ def network(request: Request, wide: bool = False) -> str:
     65,536 smaller IPv6 networks. With `wide`, IPv4 is grouped by /24 too."""
     host = "unknown"  # anything that is not an address counts as one network, so made-up text gains nothing
     try:
-        ip = ipaddress.ip_address(request.client.host if request.client else "")
+        connection = request.client.host if request.client else ""
+        ip = ipaddress.ip_address(request.headers.get(settings.client_ip_header, "") if settings.client_ip_header else connection)
         if isinstance(ip, ipaddress.IPv6Address):
             ip = ip.ipv4_mapped or ipaddress.ip_network(f"{ip}/48", strict=False).network_address
         if wide and isinstance(ip, ipaddress.IPv4Address):

@@ -38,8 +38,12 @@ def restrict(c: Conn) -> None:
         c.execute(sql.SQL("CREATE ROLE {role}").format(**names))
     # Sent as a hash, so the password never reaches the server's log.
     secret = c.pgconn.encrypt_password(password.encode(), user.encode(), b"scram-sha-256").decode()
-    c.execute(sql.SQL("ALTER ROLE {role} LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION NOBYPASSRLS PASSWORD {secret}")
-              .format(**names, secret=sql.Literal(secret)))
+    c.execute(sql.SQL("ALTER ROLE {role} LOGIN PASSWORD {secret}").format(**names, secret=sql.Literal(secret)))
+    # A new login has none of these. A hosted database refuses to have them named, so only one that is there is taken away.
+    has = c.execute("""SELECT rolsuper AS "SUPERUSER", rolcreatedb AS "CREATEDB", rolcreaterole AS "CREATEROLE",
+        rolreplication AS "REPLICATION", rolbypassrls AS "BYPASSRLS" FROM pg_roles WHERE rolname = %s""", (user,)).fetchone()
+    for right in (name for name, on in (has or {}).items() if on):
+        c.execute(sql.SQL("ALTER ROLE {role} " + "NO" + right).format(**names))
     c.execute(sql.SQL("ALTER ROLE {role} RESET ALL").format(**names))
     c.execute(sql.SQL("ALTER ROLE {role} IN DATABASE {db} RESET ALL").format(**names))
     c.execute(sql.SQL(Path("db/grants.sql").read_text()).format(**names))
