@@ -5,7 +5,9 @@
 .map .fill{fill:color-mix(in srgb,var(--green) var(--s),var(--pale))}
 @supports not (color:color-mix(in srgb,red,red)){.map .fill{fill:var(--green);fill-opacity:var(--s)}.map .lit .fill,.map a:active .fill{fill-opacity:1}}
 .map .line,.map .edge{stroke:var(--ink);stroke-width:1.1px}
-.map .edge{fill:none}
+.map .edge,.map .inner{fill:none}
+/* The wards inside a constituency: thin, and the constituencies stand out */
+.map .edge{stroke-width:2px}.map .inner{stroke:var(--ink);stroke-width:.8px;stroke-opacity:.45}
 .map .back path{fill:var(--far);stroke:var(--paper);stroke-width:1.5px}
 .map .back .none{fill:none;stroke:none}
 .map .park{fill:var(--paper);stroke:var(--rule);stroke-width:1.1px}
@@ -17,4 +19,4 @@
 .map.one a:not(.on):not(.lit):not(:focus-visible){opacity:.3}
 .names text{font-family:var(--plain);font-weight:700;fill:var(--ink);stroke:var(--paper);stroke-width:.24em;paint-order:stroke;stroke-linejoin:round;text-anchor:middle;pointer-events:none}
 .names .to{fill:none;stroke:var(--ink);stroke-width:1.5px;pointer-events:none}.names circle{fill:var(--ink);pointer-events:none}
-@media(forced-colors:active){.map .fill{fill:Canvas}.map .lit .fill,.map a:focus-visible .fill{fill:Highlight}.map .line,.map .edge{stroke:CanvasText}}
+@media(forced-colors:active){.map .fill{fill:Canvas}.map .lit .fill,.map a:focus-visible .fill{fill:Highlight}.map .line,.map .edge,.map .inner{stroke:CanvasText}}

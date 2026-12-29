@@ -26,12 +26,12 @@ function read({ at: [x0, y0, step], arcs, areas }) {
   }));
 }
 
-/** Put wards together: the same fill as one path, and only the border around them. */
+/** Put wards together: the same fill as one path, the border around them, and the borders between them. */
 function join(code, name, parts) {
   const seen = new Map();
   for (const p of parts) for (const n of p.arcs) seen.set(n < 0 ? ~n : n, (seen.get(n < 0 ? ~n : n) || 0) + 1);
-  const edge = [...seen].filter(([, times]) => times === 1).map(([n]) => `M${parts[0].line(n).join("L")}`).join("");
-  return { code, name, d: parts.map((p) => p.d).join(""), edge, spot: parts.map((p) => p.spot).reduce((a, b) => (b[2] > a[2] ? b : a)) };
+  const borders = (sides) => [...seen].filter(([, times]) => times === sides).map(([n]) => `M${parts[0].line(n).join("L")}`).join("");
+  return { code, name, d: parts.map((p) => p.d).join(""), edge: borders(1), inner: borders(2), spot: parts.map((p) => p.spot).reduce((a, b) => (b[2] > a[2] ? b : a)) };
 }
 
 /**
@@ -164,7 +164,7 @@ export function createMap(svg, options) {
     items = areas.map((area) => {
       const a = make("a", { href: options.href(area, level), "aria-label": options.label(area, level), "data-code": area.code, tabindex: -1 }, front);
       tone(make("path", { d: area.d, class: area.edge ? "fill" : "fill line" }, a), options.share(area.code, level));
-      if (area.edge) make("path", { d: area.edge, class: "edge" }, a);
+      if (area.edge) for (const line of ["inner", "edge"]) make("path", { d: area[line], class: line }, a);
       const it = { a, area, level };
       a.addEventListener("click", (e) => tap(e, it, level));
       for (const [on, what] of [["pointerenter", area], ["focus", area], ["pointerleave", null], ["blur", null]]) a.addEventListener(on, (e) => { if (e.pointerType !== "touch") options.near(what, level); });
