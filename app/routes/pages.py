@@ -186,8 +186,7 @@ def results(request: Request, place: Place, at_home: bool = False) -> Response:
         head = Head(t("search.home.title", year=e[:4]), t("search.home.about", year=e[:4]), "/", t("search.share"), searchable=True)
     above = ["" if n in only else addresses.area(e, office, slugs[:n]) for n in range(len(slugs))]
     first = offices(place.election["id"])[0] == office  # then the address of the election leads to this seat
-    links = pages.Links(["" if first and not any(above[:1]) else f"/{e}", *above, ""],
-                        [(f"/{x['slug']}", x["name"]) for x in elections() if x["id"] != place.election["id"]])
+    links = ["" if first and not any(above[:1]) else f"/{e}", *above, ""]
     below = ""
     if len(slugs) == 3:  # the landing page of a by-election in one ward stays short: the list is on the ward's own page
         below = pages.to_stations(place, f"{addresses.area(e, office, slugs)}#places", sum(far[k] for k in ("tallied", "waiting", "missing"))) \
@@ -230,8 +229,7 @@ def find(request: Request, election: str = "", office: str = "", at: str = "", q
             links, more = _streams(place, "", cursor)
         else:
             links, more = [(find_page.address(Place(chosen, place.office, [*place.path, a])), a["name"], a) for a in inner], None
-        others = [e for e in every if e["status"] == "open" and e is not chosen and (chosen["status"] == "open" or not election)]
-        return show(request, "find", fills={"<!--choose-->": find_page.choose(place, links, more, others)}, cache=FRESH,
+        return show(request, "find", fills={"<!--choose-->": find_page.choose(place, links, more)}, cache=FRESH,
                     searchable=not request.url.query)
     return safely(request, "find", make)
 

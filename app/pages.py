@@ -91,14 +91,6 @@ def _turnout(r: Row) -> str:
             f"<p>{escape(said)}</p>{over}</details>")
 
 
-@dataclass(frozen=True)
-class Links:
-    """What stands around the numbers. An empty address is a step that would lead straight back here."""
-
-    above: list[str]  # of the election, the seat and every area
-    elections: list[tuple[str, str]]  # and other elections
-
-
 def trail(steps: list[tuple[str, str]], inner: str = "") -> str:
     """Where a page is: the election, the seat and the places, each with its address. The last one is the page itself."""
     items = [f'<li><a href="{escape(a)}">{escape(name)}</a></li>' if a else f"<li><span>{escape(name)}</span></li>" for a, name in steps[:-1]]
@@ -118,20 +110,20 @@ def way_to(place: Place, here: str) -> str:
     return trail([(f"/{e}", called(place.election)), *((addresses.area(e, place.office, slugs[:n]), name) for n, name in enumerate(names)), ("", here)])
 
 
-def area_top(place: Place, result: Row | None, far: Row, links: Links) -> str:
+def area_top(place: Place, result: Row | None, far: Row, above: list[str]) -> str:
+    """`above`: the addresses of the election, the seat and every area. Empty for a step that would lead straight back here."""
     office, rows = t(f"office.{place.office}"), ranked(result["candidates"]) if result else []
-    path = trail([*zip(links.above, [called(place.election), office, *(p["name"] for p in place.path)], strict=True)], "wrap")
-    elections = ""
-    if links.elections:
-        elections = f'<p class="others">{escape(t("home.others"))} {" ".join(f"""<a href="{escape(a)}">{escape(name)}</a>""" for a, name in links.elections)}</p>'
+    path = trail([*zip(above, [called(place.election), office, *(p["name"] for p in place.path)], strict=True)], "wrap")
     if result is None:
         choose = escape(t(f"home.choose_{NEXT[len(place.path)]}"))
-        return f'{path}<section class="wrap lead" data-server><h1>{choose}</h1>{elections}</section>' + progress(far)
+        return f'{path}<section class="wrap lead" data-server><h1>{choose}</h1></section>' + progress(far)
     updated = f'<p class="off">{escape(t("home.updated", time=when(result["updated_at"])))}</p>' if result["tallied"] and result["updated_at"] else ""
-    return (f'{path}<h1 class="hide-text">{escape(office)}, {escape(where(place.path))}</h1>'
-            f'<section class="wrap lead" data-nosnippet data-server>'
+    title = f'{path}<h1 class="hide-text">{escape(office)}, {escape(where(place.path))}</h1>'
+    if result["missing"] == result["forms_total"]:  # nobody leads: how far we are says it all
+        return title + progress(far)
+    return (f'{title}<section class="wrap lead" data-nosnippet data-server>'
             f'<p class="headline">{escape(headline(rows, result["forms_total"] - result["missing"]))}</p>{two(rows)}'
-            + updated + elections + "</section>"
+            + updated + "</section>"
             + progress(far))
 
 

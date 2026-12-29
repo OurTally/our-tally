@@ -16,7 +16,8 @@ def choose_a_seat(_: BrowserContext, page: Page) -> None:
     expect(page.get_by_role("heading", name="Choose a county", level=1)).to_be_visible()
     page.get_by_role("link", name="Mfano").first.click()
     page.get_by_role("link", name="Mfano North").click()
-    expect(page.locator(".headline", has_text="No forms yet")).to_be_visible()
+    expect(page.locator(".progress h2")).to_contain_text("0 of")
+    expect(page.locator(".lead")).to_have_count(0)
     shot(page, "home-no-forms", True)
     page.get_by_role("navigation", name="Where you are").get_by_role("link", name="Mfano").click()
     expect(page.get_by_role("heading", name="Choose a constituency", level=1)).to_be_visible()
@@ -147,8 +148,7 @@ def find_in_every_open_election(_: BrowserContext, page: Page) -> None:
     expect(places.nth(1)).to_contain_text("Kijiji by-election")
     shot(page, "find-two-elections")
     page.get_by_label("Find your polling station").fill("")
-    page.locator("#choose").get_by_role("link", name="Kijiji by-election").click()
-    expect(page.locator("#choose .others")).to_contain_text("Kijiji by-election. Other elections: Example general election 2027")
+    expect(page.locator("#choose")).not_to_contain_text("Kijiji by-election")  # the menu Election changes it
     shot(page, "find-choose-election")
 
 

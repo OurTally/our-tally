@@ -43,7 +43,6 @@ export const ranked = (candidates) => candidates
   .sort((a, b) => (b.votes ?? -1) - (a.votes ?? -1) || a.order - b.order);
 
 function headline(rows, forms) {
-  if (!forms) return t("lead.no_forms");
   if (!rows.length || !rows[0].votes) return t("lead.no_votes", { n: forms });
   const votes = t("lead.votes", { n: rows[0].votes, text: num(rows[0].votes) });
   if (rows.length === 1) return t("lead.only", { name: shortName(rows[0], rows), votes });

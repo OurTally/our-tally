@@ -21,7 +21,7 @@ async function start() {
   if (!chosen) return show(top, h("div", { class: "wrap" }, message(t("home.no_election"))));
   ({ election, office } = chosen);
   if (!office) return show(top, h("div", { class: "wrap" }, h("h1", {}, election.name), message(t("home.no_seats"))));
-  await draw(chosen.elections, chosen.offices);
+  await draw(chosen.offices);
 }
 
 /** The address only says which areas; the names come from the API, so no link can show a wrong one. Where there is one
@@ -45,7 +45,7 @@ const together = (a, b) => ({ tallied: a.tallied + b.tallied, waiting: a.waiting
 /** `now` is everything the page shows. It is replaced as a whole, so its numbers always belong together. */
 let now, order = history.state?.order, inWard;
 
-async function draw(elections, offices) {
+async function draw(offices) {
   const { path, next, beside } = await areas(), level = LEVEL[office];
   let votes = null, stream = null;
   if (path.length >= level) {
@@ -54,7 +54,7 @@ async function draw(elections, offices) {
     stream = seat && `/results/stream?${query({ election: election.id, seat: seat.id })}`;
     votes = seat && `/results?${query({ election: election.id, seat: seat.id, area: path.length > level && path.at(-1).id })}`;
   }
-  now = { elections, offices, path, next, beside, votes, result: votes && await api(votes, { newest: true }), spread: null, asOf: Date.now() + clockGap() };
+  now = { offices, path, next, beside, votes, result: votes && await api(votes, { newest: true }), spread: null, asOf: Date.now() + clockGap() };
   show(top, results());
   show($("#candidates"), table());
   offerShare();
@@ -78,10 +78,10 @@ const forms = () => now.result ?? now.next.reduce(together, { tallied: 0, waitin
 const finished = () => election.status === "closed" || (forms().tallied > 0 && forms().waiting + forms().missing === 0);
 
 function results() {
-  const { elections, offices, path, result } = now, rows = result ? ranked(result.candidates) : [], far = forms();
+  const { offices, path, result } = now, rows = result ? ranked(result.candidates) : [], far = forms();
   return [trail(path, offices),
     result && h("h1", { class: "hide-text" }, `${officeName(office)}, ${path.at(-1)?.name ?? t("home.kenya")}`), // the headline is no title: it changes
-    h("section", { class: "wrap lead", "data-nosnippet": Boolean(result) }, result ? lead(result, rows) : h("h1", {}, t(`home.choose_${NEXT[path.length]}`)), otherElections(elections)),
+    (!result || result.missing < result.forms_total) && h("section", { class: "wrap lead", "data-nosnippet": Boolean(result) }, result ? lead(result, rows) : h("h1", {}, t(`home.choose_${NEXT[path.length]}`))),
     progress(far, result && areaTurnout(result))];
 }
 const table = () => candidates(now.result ? ranked(now.result.candidates) : [], order, (name) => {
@@ -173,10 +173,6 @@ function trail(path, offices) {
     ...path.map((a, i) => [a.name, path[i + 1] && !path[i + 1].only && address(path.slice(0, i + 1))])];
   return h("nav", { class: "trail", "aria-label": t("home.where") }, h("ol", { class: "wrap" }, steps.map(([name, href], i) => h("li", {},
     i === steps.length - 1 ? h("b", { "aria-current": "page" }, name) : href ? h("a", { href }, name) : h("span", {}, name)))));
-}
-function otherElections(elections) {
-  const others = elections.filter((e) => e !== election);
-  return others.length > 0 && h("p", { class: "others" }, t("home.others"), others.map((e) => [" ", h("a", { href: `/${e.slug}` }, e.name)]));
 }
 
 /** Light up one place, on the map and in the list, or none. */

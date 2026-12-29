@@ -76,7 +76,6 @@ def test_a_share_is_never_rounded_to_nothing_or_to_all(votes: int, everyone: int
 def test_votes_read_by_ai_and_by_people_are_added() -> None:
     rows = who_leads.ranked([{"name": "A", "people_confirmed": 5, "ai_agreed": 1}, {"name": "B", "people_confirmed": None, "ai_agreed": 9}])
     assert who_leads.headline(rows, 1) == "B leads by 3 votes"
-    assert who_leads.headline(rows, 0) == "No forms yet"
 
 
 @pytest.mark.parametrize(("far", "said"), [((46228, 1, 0), "99% of forms tallied 1 waiting to be tallied."),
@@ -200,7 +199,7 @@ def test_a_name_is_looked_up_in_every_open_election(site: Site, monkeypatch: pyt
     assert [text(page).count(name) for name in ("Bura by-election", "Chewele by-election")] == [3, 3]
     assert f'href="/{slug(site)}/president' in page and f'href="/{slug(other)}/president' in page
     chosen = get(site, f"/find?election={slug(other)}&office=president")
-    assert "Chewele by-election, President. Other elections: Bura by-election" in text(chosen) and f'href="/find?election={slug(site)}"' in chosen
+    assert "Chewele by-election, President" in text(chosen) and "Bura by-election" not in text(chosen)
     other.status("closed")
     assert "Chewele by-election" not in text(get(site, "/find?q=example"))
 

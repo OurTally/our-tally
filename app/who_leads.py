@@ -25,8 +25,6 @@ def everyone(rows: list[Row]) -> int:
 
 def headline(rows: list[Row], forms: int) -> str:
     """Who leads and by how much, never who has won. web/js/lead.js says the same: tests/test_pages.py compares them."""
-    if not forms:
-        return t("lead.no_forms")
     if not rows or not rows[0]["votes"]:
         return t("lead.no_votes", n=forms)
     most = rows[0]["votes"]

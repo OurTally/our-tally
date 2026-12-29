@@ -144,7 +144,6 @@ export default {
 "home.order": "Order",
 "home.no_number": {"one": "No number on 1 form", "other": "No number on {n} forms"},
 "home.kenya": "Kenya",
-"home.others": "Other elections:",
 "home.where": "Where you are",
 "home.by_election": "By-election",
 "home.stations_in": "See each polling station in {name}",
@@ -190,7 +189,6 @@ export default {
 "lead.tie_more": "{n} candidates have {votes} each",
 "lead.alone": "{name} has {votes}",
 "lead.only": "{name} is the only candidate, with {votes}",
-"lead.no_forms": "No forms yet",
 "lead.no_votes": {"one": "1 form received. No votes tallied yet.", "other": "{n} forms received. No votes tallied yet."},
 
 "progress.all": {"one": "1 of 1 form tallied", "other": "All {n} forms tallied"},
