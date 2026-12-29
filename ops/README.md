@@ -20,7 +20,9 @@ In Render choose New > Blueprint and this repository. A single web service made 
 There are two files:
 
 - `render.yaml`, free: the website and a small database, to show the pages. No workers, so no forms are
-  read. Leave the storage empty and it works without photos, or give it a key that can only read. The site
+  read. Leave the storage empty and it works without photos, or give it a key that can only read. While
+  its database has no elections, it loads them from `seed/setup.zip` in that storage: areas, seats, candidates and polling
+  stations, no forms or votes (`app/seed.py`). Make that file with `python -m app.seed save FILE`, next to a full database. The site
   sleeps after 15 minutes without visitors and takes about a minute to wake up. **The database ends after 30 days**, has no
   backups and no shell, so never tally an election there.
 - `ops/render-paid.yaml`, about $100 a month at the prices of December 2026: everything. Give it as the path of the Blueprint.
