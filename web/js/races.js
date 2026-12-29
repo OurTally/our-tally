@@ -56,14 +56,14 @@ export function placeWords(p) {
   return `${p.name}: ${n === null ? t("lead.only", { name: who, votes: t("lead.votes", { n: votes, text: num(votes) }) }) : t("lead.leads", { name: who, gap: t("lead.votes", { n, text: num(n) }) })}. ${far}`;
 }
 
-/** In how many races each party leads and is behind. Nothing before there are votes in more than one race. */
+/** In how many races each party leads and is behind. Before there are votes, how many candidates it has. */
 export function partyTable({ parties, places }, whole) {
   if (!parties.length) return [];
   const voted = places.filter((p) => p.leader || p.tie).length, shown = whole.on ? parties : parties.slice(0, FEW);
   const row = (p) => h("tr", {}, h("th", { scope: "row" }, h("span", { class: "party" }, swatch(p.colour ?? GREYS[0]), symbol(p.symbol),
-    h("span", {}, partyName(p), p.tied > 0 && h("span", { class: "soft" }, t("party.tied", { n: p.tied }))))), h("td", {}, h("b", {}, num(p.led))), h("td", {}, num(p.behind)));
+    h("span", {}, partyName(p), p.tied > 0 && h("span", { class: "soft" }, t("party.tied", { n: p.tied }))))), voted ? [h("td", {}, h("b", {}, num(p.led))), h("td", {}, num(p.behind))] : h("td", {}, h("b", {}, num(p.candidates))));
   return [h("div", { class: "heading" }, h("h2", {}, t("party.title"))),
-    h("p", { class: "soft" }, t("party.voted", { n: voted, all: places.length })),
-    h("table", { class: "parties" }, h("thead", {}, h("tr", {}, ["party.party", "party.led", "party.behind"].map((k) => h("th", { scope: "col" }, t(k))))), h("tbody", {}, shown.map(row))),
+    voted > 0 && h("p", { class: "soft" }, t("party.voted", { n: voted, all: places.length })),
+    h("table", { class: "parties" }, h("thead", {}, h("tr", {}, (voted ? ["party.party", "party.led", "party.behind"] : ["party.party", "party.candidates"]).map((k) => h("th", { scope: "col" }, t(k))))), h("tbody", {}, shown.map(row))),
     shown.length < parties.length && h("button", { type: "button", class: "full", onclick: whole.open }, t("party.all", { n: parties.length }))];
 }

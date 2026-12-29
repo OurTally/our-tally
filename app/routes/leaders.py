@@ -27,7 +27,7 @@ PLACES = f"""WITH {SLOTS}, n AS (SELECT {{part}} AS id, min(seat_id) AS seat_id,
 def leaders(election_id: str, office: Office, area: Id | None = None, v: Version = 0) -> Row:
     """`places` are the races inside `area`, or in the country without it. Where one race covers more than `area`, they are
     the areas directly inside. `leader` is null without votes, when the first two have the same (`tie`), and while only one
-    candidate has a number. `called` is the name in the headline of that race. `parties` counts races, so it is empty when there is one race. `led` and `behind` count only races with a leader."""
+    candidate has a number. `called` is the name in the headline of that race. `parties` counts races, so it is empty when there is one race. `led`, `tied` and `behind` count only races with votes, `candidates` all of them."""
     return keep(("leaders", election_id, area, office), lambda: _leaders(election_id, office, area))
 
 
@@ -55,14 +55,14 @@ def _leaders(election: str, office: str, area: int | None) -> Row:
 
 
 def _place(p: Row, names: list[Row], votes: Row) -> tuple[Row, list[Row]]:
-    """The place, and its candidates in the order they stand."""
+    """The place, and its candidates in the order they stand. Without a judgement yet, none of them has votes."""
     rows = ranked([{**k, "ai_agreed": votes.get(k["candidate"]), "people_confirmed": None} for k in names])
     known = bool(rows and rows[0]["votes"]) and compared(rows)
     tie = known and len(rows) > 1 and rows[0]["votes"] == rows[1]["votes"]
     first = rows[0] if known and not tie else None
     return {**p, "tie": tie, "leader": first and {
         "name": first["name"], "called": short_name(first, rows), "party": party(first["party"]), "votes": first["votes"],
-        "ahead_by": first["votes"] - rows[1]["votes"] if len(rows) > 1 else None}}, rows if known else []
+        "ahead_by": first["votes"] - rows[1]["votes"] if len(rows) > 1 else None}}, rows if known else [{**k, "votes": None} for k in rows]
 
 
 def _parties(races: list[list[Row]]) -> list[Row]:
@@ -71,10 +71,13 @@ def _parties(races: list[list[Row]]) -> list[Row]:
     for rows in races:
         for k in rows:
             p = party(k["party"])
-            n = found.setdefault(p["key"], {**p, "led": 0, "tied": 0, "behind": 0})
+            n = found.setdefault(p["key"], {**p, "candidates": 0, "led": 0, "tied": 0, "behind": 0})
+            n["candidates"] += 1
+            if k["votes"] is None and rows[0]["votes"] is None:
+                continue
             level = sum(x["votes"] == rows[0]["votes"] for x in rows) > 1
             n["behind" if k["votes"] != rows[0]["votes"] else "tied" if level else "led"] += 1
-    return sorted(found.values(), key=lambda p: (-p["led"], -p["tied"], -p["behind"], p["key"]))
+    return sorted(found.values(), key=lambda p: (-p["led"], -p["tied"], -p["candidates"], p["key"]))
 
 
 router.include_router(reads)

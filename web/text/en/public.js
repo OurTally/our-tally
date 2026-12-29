@@ -213,6 +213,7 @@ export default {
 
 "party.title": "Parties",
 "party.party": "Party",
+"party.candidates": "Candidates",
 "party.led": "Leads in",
 "party.behind": "Behind in",
 "party.tied": {"one": "Tied in 1", "other": "Tied in {n}"},

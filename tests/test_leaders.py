@@ -20,7 +20,8 @@ def race(*candidates: tuple[str, int | None]) -> Any:
 @pytest.mark.parametrize("votes", [(None, None), (0, 0), (40, None)])
 def test_nobody_leads_before_the_votes_say_so(votes: tuple[int | None, int | None]) -> None:
     place, rows = race((UDA, votes[0]), (ODM, votes[1]))
-    assert (place["leader"], place["tie"], rows) == (None, False, [])
+    assert (place["leader"], place["tie"]) == (None, False)
+    assert [(p["candidates"], p["led"], p["tied"], p["behind"]) for p in _parties([rows])] == [(1, 0, 0, 0)] * 2
 
 
 def test_a_tie_has_no_leader() -> None:
@@ -32,8 +33,8 @@ def test_a_tie_has_no_leader() -> None:
 def test_races_are_added_up_by_party() -> None:
     races = [race((UDA, 5), (ODM, 9), (NOBODY, 1), (NOBODY, 2)), race((UDA, 7), ("orange democratic movement", 1)),
              race((NOBODY, 8), (UDA, 2)), race((UDA, 5), (ODM, None))]
-    found = {p["short"]: (p["led"], p["behind"]) for p in _parties([rows for _, rows in races])}
-    assert found == {"UDA": (1, 2), "ODM": (1, 1), None: (1, 2)}
+    found = {p["short"]: (p["candidates"], p["led"], p["behind"]) for p in _parties([rows for _, rows in races])}
+    assert found == {"UDA": (4, 1, 2), "ODM": (3, 1, 1), None: (3, 1, 2)}  # nobody can judge the last race yet
     assert races[0][0]["leader"]["ahead_by"] == 4 and races[0][0]["leader"]["party"]["code"] == "021"
 
 
