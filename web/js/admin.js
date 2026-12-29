@@ -48,6 +48,12 @@ async function draw(note) {
   ), people: () => [suspectsPart(), sessionsPart()], settings: () => [
     part("admin.limits", settingsForm(settings, again)),
     part("admin.switches", switches(settings, o.service_accounts, again)),
+    part("admin.secrets", o.service_accounts.map((a) => h("p", {}, h("button", { type: "button", onclick: () =>
+      askReason(t("admin.new_secret", { name: a.name }), t("admin.new_secret_about"), t("admin.make"), async (reason) => {
+        const made = await post(`/admin/service-accounts/${encodeURIComponent(a.id)}`, { new_secret: true, reason }, "PATCH");
+        await again(t("admin.secret_once", { id: a.id, secret: made.client_secret }));
+        scrollTo(0, 0); // the message with the secret stands at the top
+      }) }, t("admin.new_secret", { name: a.name }))))),
   ] };
   show(box, h("h1", {}, t(here === "now" ? "admin.title" : `admin.page_${here}`)),
     nav(),
