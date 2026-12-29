@@ -1,7 +1,7 @@
 #!/bin/sh
 # Nothing secret and no form photos may be committed: this repository is public.
 bad=0
-files=$(git diff --cached --name-only --diff-filter=ACMR | grep -vE '^web/share(-1|/level-[0-9]+)\.png$')  # our own drawings for sharing
+files=$(git diff --cached --name-only --diff-filter=ACMR | grep -vE '^web/(share(-1|/level-[0-9]+)\.png|parties/[0-9]{3,4}(-2022)?\.webp)$')  # our own drawings, and the symbols of parties
 if echo "$files" | grep -E '(^|/)\.env$|\.(pdf|jpe?g|png|webp|heic|tiff?|pem|key)$'; then
   echo "These files must not be committed: secrets, photos or PDFs."; bad=1
 fi

@@ -1,56 +1,40 @@
 // The map: Kenya > county > constituency > ward. No library. It draws shapes and says what was chosen; the page does the rest.
-const NS = "http://www.w3.org/2000/svg";
+import { join, make, read } from "./shapes.js";
+import { writer } from "./names.js";
+
 // Pixels from the middle of a place's widest spot to its border. Below SMALL a finger misses it, so the first tap only
 // brings the map closer. Below TINY it is hard to hit at all, so a tap close by counts.
 const SMALL = 8, TINY = 5, CLOSE = 18;
-const FEW = 12; // up to this many places, each one has its name on the map
-const make = (tag, attrs, into) => {
-  const el = document.createElementNS(NS, tag);
-  for (const k in attrs) el.setAttribute(k, attrs[k]);
-  return into ? into.appendChild(el) : el;
-};
 
-/** Turn a file into shapes in thousandths of a degree. */
-function read({ at: [x0, y0, step], arcs, areas }) {
-  const lines = arcs.map((a) => {
-    let x = a[0], y = a[1];
-    const out = [[x, y]];
-    for (let i = 2; i < a.length; i += 2) out.push([(x += a[i]), (y += a[i + 1])]);
-    return out.map(([px, py]) => `${(x0 + px * step).toFixed(2)} ${(y0 + py * step).toFixed(2)}`);
-  });
-  const line = (n) => (n < 0 ? [...lines[~n]].reverse() : lines[n]);
-  return areas.map((a) => ({
-    code: a.c, name: a.n, parent: a.k, park: !!a.p, arcs: a.r.flat(), line,
-    spot: [x0 + a.m[0] * step, y0 + a.m[1] * step, a.m[2] * step],
-    d: a.r.map((ring) => `M${ring.flatMap((n, i) => line(n).slice(i ? 1 : 0)).join("L")}Z`).join(""),
-  }));
-}
-
-/** Put wards together: the same fill as one path, the border around them, and the borders between them. */
-function join(code, name, parts) {
-  const seen = new Map();
-  for (const p of parts) for (const n of p.arcs) seen.set(n < 0 ? ~n : n, (seen.get(n < 0 ? ~n : n) || 0) + 1);
-  const borders = (sides) => [...seen].filter(([, times]) => times === sides).map(([n]) => `M${parts[0].line(n).join("L")}`).join("");
-  return { code, name, d: parts.map((p) => p.d).join(""), edge: borders(1), inner: borders(2), spot: parts.map((p) => p.spot).reduce((a, b) => (b[2] > a[2] ? b : a)) };
-}
+const LEVELS = ["county", "constituency", "ward"];
 
 /**
  * svg      an empty <svg>
- * options  load(name) gives a file of data/ as an object; share(code, level) gives 0 to 1; label(area) the words for a
- *          screen reader; href(area, level) its address; pick(area, level) after a tap; near(area) the area under the
- *          mouse or keyboard, or null; closer(area, level) when the map only came closer to it
- * Returns { show([county, constituency, ward]), whole(), again() }. again() colours it from new shares. show() gives { parts, unsure } for the page's list.
+ * options  load(name) gives a file of data/ as an object: "kenya", "kenya-constituency", "kenya-ward" or the code of a
+ *          county; colour(code, level) a CSS colour, "tie", or null when there are no votes; label(area, level) the words
+ *          for a screen reader; href(area, level) its address; pick(area, level) after a tap; near(area, level) the area
+ *          under the mouse or keyboard, or null; closer(area, level) when the map only came closer to it
+ * Returns { show([county, constituency, ward], jump, level), whole(), again() }. `level` is what gets a colour of its own:
+ * "county", "constituency" or "ward". Without it, the next one down. again() colours it anew. show() gives
+ * { parts, unsure } for the page's list.
  */
 export function createMap(svg, options) {
   const defs = make("defs", {}, svg);
   const unsure = make("pattern", { id: "unsure", width: 7, height: 7, patternUnits: "userSpaceOnUse", patternTransform: "rotate(45)" }, defs);
   make("rect", { width: 7, height: 7, class: "u0" }, unsure);
   make("rect", { width: 2, height: 7, class: "u1" }, unsure);
+  // Broad stripes that lean the other way: not the ones of a ward we cannot place.
+  const tie = make("pattern", { id: "tie", width: 8, height: 8, patternUnits: "userSpaceOnUse" }, defs);
+  make("rect", { width: 8, height: 8, class: "t0" }, tie);
+  make("rect", { width: 3, height: 8, class: "t1" }, tie);
   const back = make("g", { class: "back", "aria-hidden": "true" }, svg);
   const front = make("g", {}, svg);
+  const over = make("g", { class: "over", "aria-hidden": "true" }, svg); // stronger borders, above the colours
+  const mark = make("g", { class: "mark", "aria-hidden": "true" }, svg); // the place under the pointer once more, above its neighbours
   const names = make("g", { class: "names", "aria-hidden": "true" }, svg);
+  const label = writer(svg, names);
   const files = new Map();
-  let home, box, items = [], turn = 0, frame, scale = 1, closer = false;
+  let home, box, items = [], above, pointed = null, turn = 0, frame, scale = 1, closer = false;
 
   const file = async (name) => {
     if (!files.has(name)) files.set(name, options.load(name).then((f) => ({ ...f, shapes: read(f) })));
@@ -63,76 +47,10 @@ export function createMap(svg, options) {
     svg.setAttribute("viewBox", `${x} ${y} ${w} ${h}`);
     scale = svg.clientWidth / w;
     unsure.setAttribute("patternTransform", `rotate(45) scale(${1 / scale})`);
+    tie.setAttribute("patternTransform", `rotate(-45) scale(${1 / scale})`);
   }
-  const write = (rows, x, y, size) => {
-    const t = make("text", { x, y }, names);
-    t.style.fontSize = `${size}px`; // the policy allows styles set here, not in a style attribute
-    rows.forEach((s, i) => { make("tspan", { x, y: y + (i - (rows.length - 1) / 2) * size + size * .35 }, t).textContent = s.trim(); });
-    return t;
-  };
-  const words = (name) => name.match(/[^ /-]*[ /-]|[^ /-]+$/g);
-  const broken = (name) => (name.length > 11 ? words(name) : [name])
-    .reduce((o, s) => (o.length && (o.at(-1) + s).length <= 11 ? [...o.slice(0, -1), o.at(-1) + s] : [...o, s]), []);
-  function label() {
-    names.replaceChildren();
-    const size = 18 / scale, one = items.find((it) => it.a.classList.contains("on"));
-    if (items.length <= FEW && !one) return labelAll(size);
-    for (const { a, area } of items) {
-      const [x, y, r] = area.spot, rows = broken(area.name);
-      if (!area.name || (one?.a !== a && Math.max(...rows.map((s) => s.trim().length)) * size * .27 > r * .97 || rows.length * size * .5 > r)) continue;
-      write(rows, x, y, size);
-    }
-  }
-  /** With few places every one has its name: inside its shape, a little smaller if it must be, or beside it with a line. */
-  function labelAll(size) {
-    const [vx, vy, vw, vh] = box, p = svg.createSVGPoint(), used = [], waiting = [], lines = [];
-    const inside = (path, x, y) => { p.x = x; p.y = y; return path.isPointInFill(p); };
-    const spots = (w, h) => [[-1, -1], [1, 1], [-1, 1], [1, -1], [0, -1], [0, 1], [-1, 0], [1, 0], [-.5, -1], [.5, 1], [-.5, 1], [.5, -1], [0, 0]].map(([a, b]) => [a * w / 2, b * h / 2]);
-    const edge = 3 / scale;
-    const free = (x, y, w, h) => x - w / 2 > vx + edge && x + w / 2 < vx + vw - edge && y - h / 2 > vy + edge && y + h / 2 < vy + vh - edge
-      && used.every((u) => Math.abs(u.x - x) * 2 > u.w + w || Math.abs(u.y - y) * 2 > u.h + h);
-    const within = ([x, y], u) => Math.abs(x - u.x) * 2 < u.w && Math.abs(y - u.y) * 2 < u.h;
-    const side = ([ax, ay], [bx, by], [x, y]) => Math.sign((bx - ax) * (y - ay) - (by - ay) * (x - ax));
-    const cross = (m, n) => side(m[0], m[24], n[0]) !== side(m[0], m[24], n[24]) && side(n[0], n[24], m[0]) !== side(n[0], n[24], m[24]);
-    const put = (rows, x, y, one, w, h) => { used.push({ x, y, w, h }); return write(rows, x, y, one); };
-    for (const { a, area } of items) {
-      const [cx, cy] = area.spot, path = a.querySelector(".fill");
-      if (!area.name || cx < vx || cx > vx + vw || cy < vy || cy > vy + vh) continue; // out of sight while the map is closer
-      const ways = [[area.name], broken(area.name), words(area.name)].map((rows) => {
-        const t = write(rows, 0, 0, size), b = t.getBBox();
-        t.remove();
-        return { rows, w: b.width, h: b.height * .9 };
-      }).filter((way, n, all) => !n || way.rows.length > all[n - 1].rows.length);
-      const b = path.getBBox(), inner = [[cx, cy]];
-      for (let i = 1; i < 16; i++) for (let k = 1; k < 16; k++) inner.push([b.x + b.width * i / 16, b.y + b.height * k / 16]);
-      const at = inner.filter(([x, y]) => inside(path, x, y)).sort((m, n) => Math.hypot(m[0] - cx, m[1] - cy) - Math.hypot(n[0] - cx, n[1] - cy));
-      // A letter may touch the border: its white edge keeps it readable.
-      const fit = [1, .9, .8].some((k) => ways.some(({ rows, w, h }) => {
-        const found = at.find(([x, y]) => free(x, y, w * k, h * k) && spots(w * k * .76, h * k * .7).every(([dx, dy]) => inside(path, x + dx, y + dy)));
-        return found && put(rows, ...found, size * k, w * k, h * k);
-      }));
-      if (!fit) waiting.push({ cx, cy, ways });
-    }
-    const shapes = items.map((it) => it.a.querySelector(".fill"));
-    for (const { cx, cy, ways } of waiting) {
-      // Beside all the shapes, as near as it can be, and its line crosses no name and no other line. If there is no such
-      // room, over the shapes, and at last anywhere that is clear of the other names.
-      let best;
-      for (const [clear, uncrossed] of [[true, true], [false, true], [false, false]]) for (let far = 1; far < 30 && !best; far++) for (const { rows, w, h } of ways) for (let n = 0; n < 24 && !best; n++) {
-        const turn = n * Math.PI / 12, x = cx + Math.cos(turn) * (far * size * .6 + w / 2), y = cy + Math.sin(turn) * (far * size * .6 + h / 2);
-        if (!free(x, y, w, h) || clear && spots(w * 1.1, h * 1.1).some(([dx, dy]) => shapes.some((s) => inside(s, x + dx, y + dy)))) continue;
-        const line = Array.from({ length: 25 }, (_, i) => [cx + (x - cx) * i / 24, cy + (y - cy) * i / 24]);
-        if (uncrossed && (used.some((u) => line.some((at) => within(at, u))) || lines.some((other) => cross(line, other) || other.some((at) => within(at, { x, y, w, h }))))) continue;
-        best = { rows, x, y, w, h, line };
-      }
-      if (!best) continue;
-      const { rows, x, y, w, h } = best, dx = cx - x, dy = cy - y, cut = Math.min(1, w / 2 / Math.abs(dx || 1e-9), h / 2 / Math.abs(dy || 1e-9));
-      make("path", { d: `M${cx} ${cy}L${x + dx * cut} ${y + dy * cut}`, class: "to" }, names);
-      make("circle", { cx, cy, r: 2.5 / scale }, names);
-      lines.push(best.line);
-      put(rows, x, y, size, w, h);
-    }
-  }
+  /** With many races the names are those of their counties or constituencies, until the map is closer. */
+  const write = () => label(above && !closer ? above : items, box, scale, items.find((it) => it.a.classList.contains("on"))?.area);
   function look(to, jump) {
     const ratio = svg.clientHeight / svg.clientWidth || 1;
     let [x, y, w, h] = to;
@@ -140,11 +58,12 @@ export function createMap(svg, options) {
     const from = box, goal = (box = [x, y, w, h]), start = performance.now();
     cancelAnimationFrame(frame);
     names.replaceChildren();
-    if (!from || jump || still.matches) { draw(goal); label(); return; }
+    svg.style.setProperty("--scale", `${svg.clientWidth / w}px`); // the more there is to see, the thinner the borders
+    if (!from || jump || still.matches) { draw(goal); write(); return; }
     const step = (now) => {
       const t = Math.min(1, (now - start) / 380), e = 1 - (1 - t) ** 3;
       draw(goal.map((v, i) => from[i] + (v - from[i]) * e));
-      if (t < 1) frame = requestAnimationFrame(step); else label();
+      if (t < 1) frame = requestAnimationFrame(step); else write();
     };
     frame = requestAnimationFrame(step);
   }
@@ -156,18 +75,40 @@ export function createMap(svg, options) {
     return [x - pad, y - pad, w + 2 * pad, h + 2 * pad];
   }
 
-  const tone = (el, share) => el.style.setProperty("--s", `${Math.round(share * 100)}%`);
+  function tone(el, { area, level }) {
+    const colour = options.colour(area.code, level);
+    el.classList.toggle("tie", colour === "tie");
+    if (colour && colour !== "tie") el.style.setProperty("--c", colour); else el.style.removeProperty("--c");
+  }
+  const byKeyboard = (a) => { try { return a.matches(":focus-visible"); } catch { return false; } }; // Safari 14 does not know it
+  /** A thick border around the place under the pointer, the keyboard or the finger, or the one lit up in the page's list. */
+  function outline() {
+    const lit = front.querySelector(".lit"), it = pointed || items.find(({ a }) => (lit ? a === lit : a === document.activeElement && byKeyboard(a)));
+    mark.replaceChildren();
+    if (!it) return;
+    for (const line of ["halo", "ring"]) make("path", { d: it.area.d, class: line }, mark);
+    tone(make("path", { d: it.area.d, class: "fill" }, mark), it);
+    if (it.area.inner) make("path", { d: it.area.inner, class: "inner" }, mark);
+  }
+  const point = (it) => { pointed = it; outline(); };
+  new MutationObserver(outline).observe(front, { subtree: true, attributeFilter: ["class"] });
   function faint(shapes, group) {
     for (const s of shapes) make("path", { d: s.d }, group);
   }
-  function solid(areas, level) {
+  /** Areas to choose from. `line` is the class of their borders. `key` marks those that the page's list has too. */
+  function solid(areas, level, line, key) {
     items = areas.map((area) => {
-      const a = make("a", { href: options.href(area, level), "aria-label": options.label(area, level), "data-code": area.code, tabindex: -1 }, front);
-      tone(make("path", { d: area.d, class: area.edge ? "fill" : "fill line" }, a), options.share(area.code, level));
-      if (area.edge) for (const line of ["inner", "edge"]) make("path", { d: area[line], class: line }, a);
+      const a = make("a", { href: options.href(area, level), "aria-label": options.label(area, level), tabindex: -1 }, front);
+      if (key) a.setAttribute("data-code", area.code);
       const it = { a, area, level };
+      tone(make("path", { d: area.d, class: area.edge ? "fill" : `fill ${line}` }, a), it);
+      if (area.edge) for (const border of ["inner", "edge"]) make("path", { d: area[border], class: border }, a);
       a.addEventListener("click", (e) => tap(e, it, level));
-      for (const [on, what] of [["pointerenter", area], ["focus", area], ["pointerleave", null], ["blur", null]]) a.addEventListener(on, (e) => { if (e.pointerType !== "touch") options.near(what, level); });
+      for (const [on, what] of [["pointerenter", it], ["focus", it], ["pointerleave", null], ["blur", null]]) a.addEventListener(on, (e) => {
+        if (e.pointerType === "touch") return;
+        point(what);
+        options.near(what && area, level);
+      });
       a.addEventListener("keydown", (e) => walk(e, it));
       return it;
     });
@@ -196,51 +137,89 @@ export function createMap(svg, options) {
         const [x, y, r] = small.area.spot, w = svg.clientWidth * r / 24;
         closer = true;
         look([x - w / 2, y - w / 2, w, w]);
+        point(small);
         return options.closer(small.area, level);
       }
     }
     options.pick(it.area, level);
   }
 
-  async function show([county, constituency, ward] = [], jump) {
-    const mine = ++turn, kenya = await file("kenya"), inside = county && await file(county);
+  /** All of Kenya, each area of `level` with a colour of its own. */
+  function country(kenya, file, level) {
+    const placed = file.shapes.filter((s) => s.code);
+    solid(placed, level, file === kenya ? "line" : "thin", file === kenya);
+    if (file !== kenya) {
+      above = kenya.shapes.map((area) => ({ area }));
+      for (const { d } of kenya.shapes) make("path", { d, class: "border" }, over);
+    }
+    return placed;
+  }
+  /** All wards of a county, each with a colour of its own. */
+  function wards(shapes, constituencies) {
+    const placed = shapes.filter((s) => s.code);
+    solid(placed, "ward", "thin", false);
+    above = constituencies.map((area) => {
+      const a = make("g", {}, over);
+      make("path", { d: area.d, class: "fill" }, a);
+      make("path", { d: area.edge, class: "border" }, a);
+      return { a, area };
+    });
+    return placed;
+  }
+  const missing = (names, inside) => Object.entries(names || {}).filter(([, [, k]]) => !inside || k === inside).map(([code, [name]]) => ({ code, name, unplaced: true }));
+
+  async function show([county, constituency, ward] = [], jump, level = LEVELS[county ? constituency ? 2 : 1 : 0]) {
+    const mine = ++turn, name = county || (level === "county" ? "kenya" : `kenya-${level}`);
+    const [kenya, inside] = await Promise.all([file("kenya"), file(name)]);
     if (mine !== turn) return null;
-    back.replaceChildren(); front.replaceChildren(); names.replaceChildren(); items = [];
-    let unplaced = [], target, parts;
+    for (const group of [back, front, over, names]) group.replaceChildren();
+    items = [];
+    above = null;
+    point(null);
+    let unplaced = [], target, parts, loose = inside.shapes.filter((s) => !s.code);
     if (!county) {
-      solid(kenya.shapes, "county");
-      parts = kenya.shapes;
+      parts = country(kenya, inside, level);
+      unplaced = missing(inside.names);
       target = around([front]);
     } else {
       faint(kenya.shapes, back);
       const all = Object.entries(inside.parts).map(([c, n]) => join(c, n, inside.shapes.filter((s) => s.parent === c)));
-      const loose = inside.shapes.filter((s) => !s.code && (constituency ? s.parent === constituency || !s.parent : !s.parent));
-      if (!constituency) {
-        solid(parts = all, "constituency");
+      if (!constituency && level === "ward") {
+        parts = wards(inside.shapes, all);
+        unplaced = missing(inside.names);
+        target = around([front]);
+      } else if (!constituency) {
+        loose = loose.filter((s) => !s.parent);
+        solid(parts = all, "constituency", "line", true);
         target = around([front]);
       } else {
+        loose = loose.filter((s) => !s.parent || s.parent === constituency);
         faint(all.filter((a) => a.code !== constituency), back);
-        const placed = inside.shapes.filter((s) => s.parent === constituency && s.code);
-        unplaced = Object.entries(inside.names).filter(([, [, k]]) => k === constituency).map(([code, [name]]) => ({ code, name, unplaced: true }));
-        parts = [...placed, ...unplaced];
-        solid(placed, "ward");
+        solid(parts = inside.shapes.filter((s) => s.parent === constituency && s.code), "ward", "line", true);
+        unplaced = missing(inside.names, constituency);
         const one = items.find((i) => i.area.code === ward);
         if (one) { one.a.setAttribute("class", "on"); front.append(one.a); }
         svg.classList.toggle("one", !!one);
         target = around(one ? [one.a] : [make("path", { d: all.find((p) => p.code === constituency).d, class: "none" }, back)]);
       }
-      const under = make("g", { "aria-hidden": "true" });
-      front.prepend(under);
-      for (const p of loose) make("path", { d: p.d, class: p.park ? "park" : "unsure" }, under);
     }
+    const under = make("g", { "aria-hidden": "true" });
+    front.prepend(under);
+    for (const p of loose) make("path", { d: p.d, class: p.park ? "park" : "unsure" }, under);
     if (!ward || !constituency) svg.classList.remove("one");
     closer = false;
     look(home = target, jump);
-    return { parts, unsure: unplaced.length > 0 };
+    return { parts: [...parts, ...unplaced], unsure: unplaced.length > 0 };
   }
   document.fonts?.ready.then(() => { if (home && box === home) look(home, true); }); // the names are measured in their own letters
   let wide = 0;
   new ResizeObserver(() => { if (home && svg.clientWidth !== wide) { wide = svg.clientWidth; look(home, true); } }).observe(svg);
-  const again = () => items.forEach(({ a, area, level }) => { tone(a.querySelector(".fill"), options.share(area.code, level)); a.setAttribute("aria-label", options.label(area, level)); });
-  return { show, again, whole: () => { closer = false; look(home); } };
+  function again() {
+    for (const it of items) {
+      tone(it.a.querySelector(".fill"), it);
+      it.a.setAttribute("aria-label", options.label(it.area, it.level));
+    }
+    outline();
+  }
+  return { show, again, whole: () => { closer = false; point(null); look(home); } };
 }

@@ -20,7 +20,7 @@ from app.words import FILES, WEB, t, words
 router = APIRouter(include_in_schema=False)
 
 NOTHING: Mapping[str, str] = {}
-TYPES = {".css": "text/css", ".js": "text/javascript", ".json": "application/json", ".svg": "image/svg+xml", ".png": "image/png",
+TYPES = {".css": "text/css", ".js": "text/javascript", ".json": "application/json", ".svg": "image/svg+xml", ".png": "image/png", ".webp": "image/webp",
          ".webmanifest": "application/manifest+json", ".woff2": "font/woff2"}
 STATIC = {f"{p.relative_to(WEB)}": p for p in WEB.rglob("*") if p.suffix in TYPES}
 VERSIONED = {n: p for n, p in STATIC.items() if p.suffix in (".js", ".css", ".json")}

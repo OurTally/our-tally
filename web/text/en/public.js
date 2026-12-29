@@ -202,14 +202,24 @@ export default {
 "progress.of": "{tallied} of {n} tallied",
 
 "map.about": "Map. Use the arrow keys to move. Press Enter to open the selected area.",
-"map.place": "{name}: {tallied} of {n} forms tallied",
 "map.again": "Tap again to open.",
 "map.whole": "Whole map",
-"map.none": "None tallied",
-"map.all": "All tallied",
+"map.no_votes": "No votes tallied",
+"map.tie": "Tie",
+"map.others": {"one": "1 other", "other": "{n} others"},
 "map.unsure": "We cannot identify the ward. Choose from the list.",
 "map.credit": "Boundaries:",
 "map.simplified": "We simplified the boundaries. Use them as a guide only.",
+
+"party.title": "Parties",
+"party.party": "Party",
+"party.led": "Leads in",
+"party.behind": "Behind in",
+"party.tied": {"one": "Tied in 1", "other": "Tied in {n}"},
+"party.voted": "Votes tallied in {n} of {all} seats",
+"party.independent": "Independent candidates",
+"party.none": "No party",
+"party.all": "Show all {n} parties",
 
 "missing.title": "Page not found",
 

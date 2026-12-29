@@ -22,7 +22,8 @@ A deeper `AGENTS.md`, if one is added, takes precedence in its folder.
 These are the owner's decisions. Do not change them without asking.
 
 - **Independent.** No affiliation with IEBC, any party or any media house. Use
-  none of their branding, and say "not official" on public pages.
+  none of their branding, and say "not official" on public pages. **One exception:** a party's symbol and colour from the
+  register of the Registrar of Political Parties (`app/parties.json`, `web/parties/`) stand beside its name, every party the same size.
 - **Forms are public.** Show them in full. Never hide or blur anything on them.
 - **Blank is never zero.** Keep what was written, the value and the mark apart.
 - **Never change a number to make sums agree.** Faults on the paper are flags.
@@ -195,13 +196,13 @@ Read these before touching any page. Check every one before you report.
 - Few words. Under 25 on the first view of a help screen. Say a thing once per page, never on every row.
 - Plain words a volunteer would say. No slogans, no filler, nothing that sounds written by AI.
 - No stock look: no grids of rounded cards, badges everywhere, gradients or tiny grey capitals.
-- Colours represent Kenya (black, red, green, white) and IEBC (leaf green). Colours only: never copy IEBC's logo, seal or layout. Candidates and parties never get a colour.
+- Colours represent Kenya (black, red, green, white) and IEBC (leaf green). Colours only: never copy IEBC's logo, seal or layout. The map shows who leads in each race in the colour of the party, always with a key in words. Independent candidates are grey. Never on a question for volunteers or reviewers.
 - Count forms, not stations: "21 of 36 forms tallied". Use the words IEBC uses, because people know them: "Find your polling station", "Polling stations in Chewani", "registered voters", "valid votes". Always "polling station" in full.
 - "Tallied" means the votes on the form are in our tally, whether AI or volunteers read it. AI can make mistakes; volunteers correct them. Do not show how many volunteers confirmed. "Waiting to be tallied" means we have the form but its votes are not in the tally yet (AI is still reading it, or volunteers must settle a number); never "Waiting for people"; "outstanding" means we do not have the form (`missing` in the API); never write "missing" for it. Never "checked" or "verified".
 - One "Votes" column. Never two totals side by side.
 - Explanations live on one page, the FAQ (`/faq`), linked in the menu and at the bottom of every page. Other pages do not explain words.
 - In progress bars, filled means tallied and empty means waiting or outstanding. It must be clear without colour.
-- The headline is "{first name} leads by {n} votes" ("Sammy leads by 25,412 votes"), with first and last names beside the two big numbers, and how much is tallied. Full names stand only in "All candidates" and on form pages. If candidates for the same seat share the first name, use the last name; if that is shared too, first and last name. Never say or hint that someone has won.
+- The headline is "{first name} leads by {n} votes" ("Sammy leads by 25,412 votes"), with first and last names beside the two big numbers, and how much is tallied. Full names stand only in "All candidates" and on form pages. If candidates for the same seat share the first name, use the last name; if that is shared too, first and last name. Never say or hint that someone has won. For parties it is "Leads in" and "Behind in" so many seats, with independent candidates on one line, and beside it in how many seats votes are tallied.
 - Look at your screens at 360 px as a first-time visitor would, before you call them done.
 - People know the name of the place where they vote (often a school, not always: never write "school name"), their ward and their county. They do not know station codes: never ask for one or show one on a public page. Codes belong in the downloads only.
 - The photo of a number is a small box with only that number, like a captcha, shown large. If the number is outside its box, show the whole row.

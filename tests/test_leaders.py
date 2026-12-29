@@ -1,0 +1,61 @@
+"""Who leads in each race, and how many races each party leads. A race nobody can judge yet must never be given to anyone."""
+# ruff: noqa: F401, F811 - fixtures are imported by name
+from typing import Any
+
+import pytest
+from public_site import A1, Site, account, auth, fresh_answers, our_address, roomy_limits, site, sql, web
+
+from app.parties import LISTED, _letters, party
+from app.routes.leaders import _parties, _place
+
+PLACE = {"id": 1, "code": "001", "name": "Changamwe", "seat_id": 1, "forms_total": 3, "tallied": 1}
+UDA, ODM, NOBODY = "United Democratic Alliance", "Orange Democratic Movement", "Independent"
+
+
+def race(*candidates: tuple[str, int | None]) -> Any:
+    names = [{"candidate": f"candidate_{i}", "name": f"Person {i}", "party": p} for i, (p, _) in enumerate(candidates, 1)]
+    return _place(PLACE, names, {f"candidate_{i}": n for i, (_, n) in enumerate(candidates, 1) if n is not None})
+
+
+@pytest.mark.parametrize("votes", [(None, None), (0, 0), (40, None)])
+def test_nobody_leads_before_the_votes_say_so(votes: tuple[int | None, int | None]) -> None:
+    place, rows = race((UDA, votes[0]), (ODM, votes[1]))
+    assert (place["leader"], place["tie"], rows) == (None, False, [])
+
+
+def test_a_tie_has_no_leader() -> None:
+    place, rows = race((UDA, 40), (ODM, 40), (NOBODY, 3))
+    assert place["leader"] is None and place["tie"]
+    assert [(p["short"], p["led"], p["tied"], p["behind"]) for p in _parties([rows])] == [("UDA", 0, 1, 0), ("ODM", 0, 1, 0), (None, 0, 0, 1)]
+
+
+def test_races_are_added_up_by_party() -> None:
+    races = [race((UDA, 5), (ODM, 9), (NOBODY, 1), (NOBODY, 2)), race((UDA, 7), ("orange democratic movement", 1)),
+             race((NOBODY, 8), (UDA, 2)), race((UDA, 5), (ODM, None))]
+    found = {p["short"]: (p["led"], p["behind"]) for p in _parties([rows for _, rows in races])}
+    assert found == {"UDA": (1, 2), "ODM": (1, 1), None: (1, 2)}
+    assert races[0][0]["leader"]["ahead_by"] == 4 and races[0][0]["leader"]["party"]["code"] == "021"
+
+
+def test_the_leaders_follow_the_tally(site: Site) -> None:
+    v = site.settled(A1, (45, 55))
+    county = sql("SELECT id FROM areas WHERE election_id = %s AND kind = 'county'", site.id)[0]["id"]
+
+    def ask(**more: Any) -> Any:
+        return site.web.get(f"/elections/{site.id}/leaders", params={"office": "president", **more})
+
+    for more in ({}, {"area": county}):
+        found = ask(**more).json()
+        assert [(p["leader"]["name"], p["leader"]["votes"], p["tallied"], p["forms_total"]) for p in found["places"]] == [("Person 2", 55, 1, 3)]
+        assert found["parties"] == []
+    sql("UPDATE form_versions SET votes_status = 'needs_people' WHERE id = %s", v)
+    assert ask().json()["places"][0]["leader"] is None
+    assert ask(office="mp").json() == {"places": [], "parties": []}
+    site.status("draft")
+    assert ask().status_code == 404
+
+
+def test_every_party_name_means_one_party() -> None:
+    names = [_letters(n) for p in LISTED for n in (p["name"], *p["also"])]
+    assert len(names) == len(set(names))
+    assert party("A party nobody listed")["code"] is None and party("Independent")["key"] == "independent"

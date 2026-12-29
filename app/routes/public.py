@@ -10,6 +10,7 @@ from app import live
 from app.config import settings
 from app.db import Conn, Row
 from app.errors import Problem
+from app.parties import party
 from app.routes.reads import Cursor, Id, Limit, Office, public_reads
 from app.shown import (
     BALLOTS,
@@ -69,7 +70,7 @@ def keep(key: Any, make: Callable[[], Row]) -> Row:
 def still_old(election: str, seat: int, office: str, since: float) -> bool:
     """Would someone who asks now for the results of this seat, or its areas, still get an answer from before `since`?"""
     now = time.monotonic()
-    return any(until > now and began <= since and (key[:2] == (election, seat) or (key[:2] == ("areas", election) and key[3] in (None, office)))
+    return any(until > now and began <= since and (key[:2] == (election, seat) or (key[0] in ("areas", "leaders") and key[1] == election and key[3] in (None, office)))
                for key, (until, _, began) in list(_kept.items()))
 
 
@@ -187,6 +188,9 @@ def results_in(c: Conn, election: str, seat: int, area: int | None) -> Row:
         one(c, "area", "SELECT 1 FROM areas WHERE id = %s AND election_id = %s", (area, election))
     read_all(c, everywhere(c, seat, area))
     found = totals(c, election, seat, area)[0]
+    for k in found["candidates"]:
+        p = party(k["party"])
+        k.update(party_colour=p["colour"], party_symbol=p["symbol"])
     return {"election": election, "area": area, "official": False, "number": known, **found,
             "updated_at": last_change(c, seat, area)}
 

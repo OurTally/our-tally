@@ -75,17 +75,20 @@ def back_through_every_level(_: BrowserContext, page: Page) -> None:
 COUNTIES = {"901": ("004", "Tana River"), "902": ("047", "Nairobi City")}
 CONSTITUENCIES = {"901": ("018", "Garsen"), "902": ("019", "Galole")}
 
+LEADS = "{}: Achieng Rosemary Naliaka (ODM) leads by 120 votes. 8 of 12 forms tallied"
+
 
 @flow
 def the_map(_: BrowserContext, page: Page) -> None:
     def real(route: Route) -> None:
         reply = route.fetch().json()
-        for area in reply["items"]:
-            if area["kind"] != "ward":
-                area["code"], area["name"] = (COUNTIES if area["kind"] == "county" else CONSTITUENCIES)[area["code"]]
+        for area in reply.get("items") or reply["places"]:
+            if len(area["code"]) == 3:
+                area["code"], area["name"] = (COUNTIES if area["id"] < 4 else CONSTITUENCIES)[area["code"]]
         route.fulfill(json=reply)
 
     page.route("**/areas?*", real)
+    page.route("**/leaders?*", real)
     asked: list[str] = []
     page.on("request", lambda r: asked.append(r.url))
     page.goto(BASE)
@@ -95,11 +98,11 @@ def the_map(_: BrowserContext, page: Page) -> None:
     assert any("/map/data/" in url for url in asked) != small  # on a phone the map waits until the person comes near
     box = page.locator("#map").bounding_box()
     page.locator("#map").scroll_into_view_if_needed()
-    place = page.locator(".map").get_by_label("Tana River: 8 of 12 forms tallied")
+    place = page.locator(".map").get_by_label(LEADS.format("Tana River"))
     expect(place).to_be_visible()
     expect(page.locator(".map a")).to_have_count(47)
     after = page.locator("#map").bounding_box()
-    assert box and after and abs(box["height"] - after["height"]) < 2  # its space was kept: nothing jumps
+    assert box and after and abs(box["height"] - after["height"]) < 110  # its space was kept, all but some lines of the key: nobody knows how many parties lead
     votes, drawn = page.locator("#candidates").bounding_box(), page.locator("#map").bounding_box()
     assert votes and drawn
     if page.viewport_size and page.viewport_size["width"] > 1000:  # wide: the map stands beside the candidates
@@ -107,18 +110,19 @@ def the_map(_: BrowserContext, page: Page) -> None:
     else:
         assert drawn["y"] > votes["y"] + votes["height"]
     place.focus()
-    expect(page.locator(".near")).to_have_text("Tana River: 8 of 12 forms tallied")
+    expect(page.locator(".near")).to_have_text(LEADS.format("Tana River"))
     shot(page, "map-kenya", True)
     page.keyboard.press("Enter")
     expect(page.locator(".trail b")).to_have_text("Tana River")
     page.locator("#map").scroll_into_view_if_needed()
-    expect(page.locator(".map").get_by_label("Garsen: 8 of 12 forms tallied")).to_be_visible()
+    expect(page.locator(".map").get_by_label(LEADS.format("Garsen"))).to_be_visible()
     shot(page, "map-county", True)
     page.locator("#places .areas").get_by_role("link", name="Garsen").click()
     page.locator("#map").scroll_into_view_if_needed()
     expect(page.locator(".map")).to_be_visible()
     shot(page, "map-constituency", True)
     page.unroute("**/areas?*")
+    page.unroute("**/leaders?*")
     page.goto(BASE)  # places the map does not know: the list alone
     expect(page.locator("#places .areas a")).to_have_count(2)
     page.locator("#places .areas a").last.scroll_into_view_if_needed()
@@ -151,3 +155,13 @@ def one_left_edge(_: BrowserContext, page: Page) -> None:
         middle = edges["second"]
         for column in ([x for _what, x in edges["right"] if x < middle], [x for _what, x in edges["right"] if x >= middle]):
             assert not column or max(column) - min(column) <= 1, (at, edges["right"])
+
+
+@flow
+def parties_by_seats(_: BrowserContext, page: Page) -> None:
+    page.goto(BASE + "/2027/mp")
+    table = page.locator("table.parties")
+    expect(table.locator("tbody tr")).to_have_text(["Orange Democratic Movement11", "Independent candidates12"])
+    expect(page.get_by_text("Votes tallied in 2 of 2 seats")).to_be_visible()
+    expect(table.locator("img")).to_have_count(1)
+    shot(page, "parties", True)

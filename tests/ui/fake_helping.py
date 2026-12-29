@@ -5,10 +5,12 @@ from typing import Any
 from fastapi import APIRouter, Cookie, Response
 
 from app.config import settings
+from tests.ui import fake_leaders
 from tests.ui.fake_data import FIELDS, LABELS, Row, row_picture
 from tests.ui.fake_state import Json, busy, jpeg, photo, problem, state
 
 router = APIRouter()
+router.include_router(fake_leaders.router)
 LEADERS = [("Night Owl", 412), ("Mama Mboga 7", 388), ("Kahawa", 301), ("Simba wa Meru", 264), ("Tea Time", 250), ("Sharp Pencil", 198),
            ("Matatu 111", 176), ("Ugali Power", 154), ("Cool Breeze", 133), ("Twenty letters names", 1)]
 

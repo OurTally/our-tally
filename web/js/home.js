@@ -1,6 +1,7 @@
 // One page for every level: Kenya, a county, a constituency or a ward. It opens where the seat is voted for.
 import { $, api, ApiError, bar, clockGap, h, list, load, message, named, officeName, query, resultsPage, show, t } from "./common.js";
 import { areaTurnout, candidates, lead, progress, ranked } from "./lead.js";
+import { partyTable, racesIn } from "./races.js";
 import { store } from "./store.js";
 import { rowsBefore, samePlace } from "./back.js";
 import { change, inPlace, keepUp, quiet } from "./live.js";
@@ -54,12 +55,14 @@ async function draw(offices) {
     stream = seat && `/results/stream?${query({ election: election.id, seat: seat.id })}`;
     votes = seat && `/results?${query({ election: election.id, seat: seat.id, area: path.length > level && path.at(-1).id })}`;
   }
-  now = { offices, path, next, beside, votes, result: votes && await api(votes, { newest: true }), spread: null, asOf: Date.now() + clockGap() };
+  const races = racesIn(election, office, path).catch((error) => { console.error(error); return null; }); // the page is useful without them
+  now = { offices, path, next, beside, votes, races: null, result: votes && await api(votes, { newest: true }), spread: null, asOf: Date.now() + clockGap() };
   show(top, results());
   show($("#candidates"), table());
   offerShare();
   if (location.search.includes("shared")) import("./shared.js").then((m) => m.opened("results")).catch(() => {}); // only a count
-  const colour = showInside(now);
+  const colour = showInside(now, races);
+  races.then((found) => { if (!found) return; now.races = found; if (!now.result) change($("#candidates"), table()); });
   if (open.size && now.votes) await looking().then(() => look.fillOpened()).catch(console.error);
   await inWard;
   old = !agree(next, now);
@@ -84,11 +87,13 @@ function results() {
     (!result || result.missing < result.forms_total) && h("section", { class: "wrap lead", "data-nosnippet": Boolean(result) }, result ? lead(result, rows) : h("h1", {}, t(`home.choose_${NEXT[path.length]}`))),
     progress(far, result && areaTurnout(result))];
 }
-const table = () => candidates(now.result ? ranked(now.result.candidates) : [], order, (name) => {
+/** The candidates of one race, or the parties where there are many races. */
+const allParties = { on: false, open: () => { allParties.on = true; change($("#candidates"), table()); } };
+const table = () => (now.result ? candidates(ranked(now.result.candidates), order, (name) => {
   order = name;
   history.replaceState({ ...history.state, order }, ""); // loading the page again keeps it
   change($("#candidates"), table());
-}, (c) => look?.opened(c));
+}, (c) => look?.opened(c)) : now.races ? partyTable(now.races, allParties) : []);
 
 // Where the votes are: spread.js, asked for only when somebody opens a candidate, or comes near the polling stations of a ward.
 const open = new Map(history.state?.open); // the candidates a person opened, and whether they want every place
@@ -151,16 +156,17 @@ async function update(colour, heard, sent) {
     areasAt = Date.now();
     old = news && !agree(newer, { path, result }); // then ask once more
   }
+  const races = news || newer ? await racesIn(election, office, path, v ?? result?.number).catch(() => now.races) : now.races; // the map keeps its colours until then
   if (result) now.result.number = result.number;
   if (news || newer) {
     await quiet();
     if (now !== before) { old = true; return { finished: finished(), number: now.result?.number, more: true }; } // somebody opened a candidate meanwhile, with newer votes
-    now = { ...now, ...fresh, ...(newer && (ward ? { beside: newer } : { next: newer, asOf: areasAt + clockGap() })) };
+    now = { ...now, ...fresh, races, ...(newer && (ward ? { beside: newer } : { next: newer, asOf: areasAt + clockGap() })) };
     inPlace(() => {
       redraw();
       const rows = $(".areas", inside);
       if (newer && rows) change(rows, areaRows(now));
-      if (newer) colour(newer);
+      if (races) colour(races);
     });
   }
   return { finished: finished(), number: now.result?.number, more: old && choose.length > 0 };
@@ -178,22 +184,22 @@ function trail(path, offices) {
 /** Light up one place, on the map and in the list, or none. */
 const light = (code) => { for (const a of document.querySelectorAll("[data-code]")) a.classList.toggle("lit", a.dataset.code === code); };
 /** The map and its script are 17 KB, and on a phone far down the page: they are loaded when the person comes near. On a wide screen at once. */
-function mapIn(box, path, areas, addressOf) {
-  let newest = areas, colour = () => {};
+function mapIn(box, path, races) {
+  let colour = () => {};
   const none = () => { box.hidden = true; }; // the list is enough
-  const draw = () => import("./area-map.js").then((m) => { colour = m.areaMap(box, path, newest, addressOf, light, none); }).catch(none);
+  const draw = () => Promise.all([races, import("./area-map.js")]).then(([found, m]) => { colour = m.areaMap(box, path, now.races ?? found, light, none); }).catch(none);
   if (matchMedia("(min-width: 1000px)").matches) draw();
   else new IntersectionObserver((seen, watch) => { if (seen.some((x) => x.isIntersecting)) { watch.disconnect(); draw(); } }, { rootMargin: "400px" }).observe(box);
-  return (newer) => { newest = newer; colour(newer); };
+  return (newer) => colour(newer);
 }
 const lights = (code) => ({ onpointerenter: (e) => { if (e.pointerType !== "touch") light(code); }, onfocus: () => light(code), onpointerleave: () => light(), onblur: () => light() });
 const areaRows = ({ path, next }) => next.map((a) =>
   h("li", {}, h("a", { href: address([...path, a]), "data-code": a.code, ...lights(a.code) }, h("b", {}, a.name), bar(a.tallied, a.waiting + a.missing), h("span", {}, t("progress.short", { tallied: a.tallied, n: a.forms_total })))));
 
 /** Gives what colours the map again. */
-function showInside({ path, next, beside }) {
-  const last = path.at(-1), map = h("div", { id: "map" }), above = path.slice(0, 2);
-  const colour = mapIn(map, path, path.length === 3 ? beside : next, (a) => address([...above, a]));
+function showInside({ path, next }, races) {
+  const last = path.at(-1), map = h("div", { id: "map" });
+  const colour = mapIn(map, path, races);
   const landing = location.pathname === "/" && path.length === 3; // it stays short: the list is on the ward's own page
   $("#below").classList.toggle("ward", path.length === 3);
   $("#below").classList.toggle("landing", landing);

@@ -2,6 +2,7 @@
 import { firstAndLast, shortName } from "./called.js";
 import { bar, h, num, t, when } from "./common.js";
 import { drawn } from "./pen.js";
+import { symbol } from "./symbol.js";
 
 /** A number for a headline: 4.52M, 208.7K, or exact below 100,000. Cut, never rounded up. Tables always show the exact number. */
 function humanized(n) {
@@ -100,6 +101,8 @@ export function areaTurnout(r) {
     r.over_register > 0 && h("p", {}, t("turnout.over_forms", { n: r.over_register })));
 }
 
+const partyOf = (c) => c.party && h("span", { class: "soft party" }, symbol(c.party_symbol), c.party);
+
 /** `order` is most_votes or ballot_order, or nothing when the person did not choose. `choose` is called with the one they tap.
     `opened(c)` gives the row below a candidate that the person opened, or nothing. `file` is the address of all the numbers. */
 export function candidates(rows, order, choose, opened) {
@@ -109,8 +112,8 @@ export function candidates(rows, order, choose, opened) {
   const buttons = ["most_votes", "ballot_order"].map((name) =>
     h("button", { type: "button", "aria-pressed": String(name === now), onclick: () => choose(name) }, t(`home.${name}`)));
   const body = h("tbody", {}, shown.map((c) => [c, counted && opened(c)]).map(([c, below]) => [h("tr", {}, h("th", { scope: "row" }, counted
-      ? h("button", { type: "button", "aria-expanded": String(Boolean(below)), "data-candidate": c.candidate }, h("span", { class: "called" }, c.name), c.party && h("span", { class: "soft" }, c.party))
-      : [c.name, c.party && h("span", { class: "soft" }, c.party)],
+      ? h("button", { type: "button", "aria-expanded": String(Boolean(below)), "data-candidate": c.candidate }, h("span", { class: "called" }, c.name), partyOf(c))
+      : [c.name, partyOf(c)],
       counted && noNumber(c) && h("span", { class: "soft" }, noNumber(c))),
     counted && [h("td", {}, h("b", {}, c.votes === null ? "–" : num(c.votes))), h("td", {}, shareOf(c, rows))]), below]));
   return [
