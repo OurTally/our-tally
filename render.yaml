@@ -27,11 +27,7 @@ services:
       - {key: PGPASSWORD, generateValue: true}
       - {key: OWNER_DATABASE_URL, fromDatabase: {name: ourtally-db, property: connectionString}}
       - {key: DB_POOL_SIZE, value: "10"}
-      - {key: S3_ENDPOINT, sync: false}     # storage for the forms, such as Cloudflare R2. Render has none
-      - {key: S3_BUCKET, sync: false}
-      - {key: S3_ACCESS_KEY, sync: false}
-      - {key: S3_SECRET_KEY, sync: false}
-      - {key: S3_REGION, value: auto}
+      - {key: S3_ENDPOINT, value: ""}       # no storage, so nothing here can ever cost money. No photos of forms either
       - {key: SECRET_KEY, generateValue: true}
       - {key: TURNSTILE_SITE_KEY, sync: false}
       - {key: TURNSTILE_SECRET, sync: false}

@@ -19,7 +19,8 @@ to the audit log, readings, sightings and corrections, but never change or remov
 In Render choose New > Blueprint and this repository. A single web service made by hand has no database and stops at once.
 There are two files:
 
-- `render.yaml`, free: the website and a small database, to show the pages. No workers, so forms are not read. The site
+- `render.yaml`, free: the website and a small database, to show the pages. No workers and no storage, so no forms are
+  read and no photos shown, and no other service can send a bill. The site
   sleeps after 15 minutes without visitors and takes about a minute to wake up. **The database ends after 30 days**, has no
   backups and no shell, so never tally an election there.
 - `ops/render-paid.yaml`, about $100 a month at the prices of December 2026: everything. Give it as the path of the Blueprint.
@@ -28,7 +29,7 @@ Render asks for:
 
 | Setting | Value |
 | --- | --- |
-| `S3_ENDPOINT`, `S3_BUCKET`, `S3_ACCESS_KEY`, `S3_SECRET_KEY` | storage for the forms, such as Cloudflare R2. Render has none |
+| `S3_ENDPOINT`, `S3_BUCKET`, `S3_ACCESS_KEY`, `S3_SECRET_KEY` | paid only: storage for the forms, such as Cloudflare R2. Render has none |
 | `TURNSTILE_SITE_KEY`, `TURNSTILE_SECRET` | from Cloudflare Turnstile, for the address of the website. Without them it does not start |
 | `OPENROUTER_API_KEY` | paid only: AI reading. Empty: forms wait |
 | `ALERT_WEBHOOK` | paid only: where alerts go. May stay empty |

@@ -61,6 +61,9 @@ def main() -> None:
             print("tables and queues created")
         c.execute(FIXED_PATH)
         restrict(c)
+    if not settings.s3_endpoint:
+        print("S3_ENDPOINT is empty: no storage, so no photos and no forms")
+        return
     for attempt in range(30):
         try:
             storage.ensure_bucket()
