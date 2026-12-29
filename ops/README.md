@@ -45,31 +45,6 @@ On the paid plans:
 - `ops/backup.sh` does not work there: use the backups of Render's database.
 - Render cannot cut `ourtally-preprocess`, which opens untrusted files, off from the internet as `compose.yaml` does.
 
-## Pages and API apart
-
-`frontend/` puts the pages on Cloudflare Workers and leaves the API where it is. Visitors know one address, the Worker's:
-volunteers, reviewers and passkeys work on exactly one. The scraper may go on using the address of the API.
-
-- **From Cloudflare:** the fixed pages (FAQ, Help and so on) and all of `web/`. They open while the API sleeps.
-- **From the API, through the Worker:** the rest, also results pages, live results and uploads. What the API calls public and
-  good for some seconds (`Cache-Control: public, max-age=5`), Cloudflare keeps that long for everyone near one of its data centers. So a public reply must
-  never depend on who asks.
-
-1. Give the API `SITE_URL`, the address of the Worker, and `PROXY_SECRET`, from `openssl rand -hex 32`. Only with that secret
-   does it believe the Worker about who a visitor is; else all visitors would share one limit. Add the address to the Turnstile widget.
-2. Set `API` in `frontend/wrangler.jsonc`.
-3. Build with the same `SITE_URL`, `TURNSTILE_SITE_KEY` and `SEARCH_ON` as the API, and deploy, after every change in `web/` or to these settings:
-
-```
-LOCAL=true SITE_URL=https://... TURNSTILE_SITE_KEY=... uv run python -m app.build_site frontend/dist
-cd frontend; npx wrangler deploy; npx wrangler secret put PROXY_SECRET     # the secret only the first time
-uv run python check.py https://THE-WORKER https://THE-API                  # only reads. Must end with OK
-```
-
-Deploy the API first: files that the Worker does not have, such as those of a newer page, are asked there. The free plan
-allows 100,000 requests a day through the Worker; files in `web/` do not count. To try it here, put `PROXY_SECRET=...` in
-`frontend/.dev.vars` and run `npx wrangler dev --var API:http://127.0.0.1:58000`.
-
 ## The first test numbers
 
 Volunteers' answers count only after they get some test numbers right. At first no number is proved yet, so two staff each
@@ -90,7 +65,6 @@ In `.env`, readable only by the account that runs the stack:
 | `DB_OWNER_PASSWORD`, `APP_DB_PASSWORD` | two different ones, each from `openssl rand -hex 32` |
 | `SECRET_KEY` | another one. Keep a copy: without it, no phone or visit is recognised after a restore |
 | `SITE_URL` | the public https address |
-| `PROXY_SECRET` | only with the pages on Cloudflare, see above |
 | `SEARCH_ON` | `true` lets search engines show the results pages. Leave it out until launch |
 | `S3_ENDPOINT`, `S3_BUCKET`, `S3_REGION`, `S3_ACCESS_KEY`, `S3_SECRET_KEY` | the main storage |
 | `VAPID_PRIVATE_KEY` | signs the messages that invite helpers. Empty: none are sent |

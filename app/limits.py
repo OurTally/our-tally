@@ -41,23 +41,13 @@ def keyed(text: str) -> str:
     return hmac.new(settings.secret_key.encode(), text.encode(), hashlib.sha256).hexdigest()
 
 
-def visitor(request: Request) -> str:
-    """The address that the visitor comes from, as told by whoever stands in front of us. Anyone can write a header, so
-    our own front has to send its secret with it."""
-    said, ours = request.headers.get("ourtally-proxy", ""), settings.proxy_secret
-    if ours and hmac.compare_digest(said.encode(), ours.encode()):
-        return request.headers.get("ourtally-visitor", "")
-    if settings.client_ip_header:
-        return request.headers.get(settings.client_ip_header, "")
-    return request.client.host if request.client else ""
-
-
 def network(request: Request, wide: bool = False) -> str:
     """A keyed hash of the caller's network: one IPv4 address, or an IPv6 /48, because one home or company can hold
     65,536 smaller IPv6 networks. With `wide`, IPv4 is grouped by /24 too."""
     host = "unknown"  # anything that is not an address counts as one network, so made-up text gains nothing
     try:
-        ip = ipaddress.ip_address(visitor(request))
+        connection = request.client.host if request.client else ""
+        ip = ipaddress.ip_address(request.headers.get(settings.client_ip_header, "") if settings.client_ip_header else connection)
         if isinstance(ip, ipaddress.IPv6Address):
             ip = ip.ipv4_mapped or ipaddress.ip_network(f"{ip}/48", strict=False).network_address
         if wide and isinstance(ip, ipaddress.IPv4Address):

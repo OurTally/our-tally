@@ -34,8 +34,6 @@ class Settings(BaseSettings):
     # Passkeys only work on exactly this address. Render fills in the second name by itself
     site_url: str = Field(default="http://localhost:58000", validation_alias=AliasChoices("site_url", "render_external_url"))
     client_ip_header: str = ""  # who the visitor is, from a header that the proxy in front always writes itself. Empty: the connection
-    # Our own front (frontend/worker.js) proves with this that it says who the visitor is. Empty: nobody is believed
-    proxy_secret: str = ""
     search_on: bool = False  # SEARCH_ON=true: search engines may show the results pages. Off until launch
     vapid_private_key: str = ""  # signs the messages that invite helpers. Empty: no invitations
     local: bool = False  # LOCAL=true, on your own computer only: also starts with missing or well-known secrets
@@ -48,7 +46,6 @@ class Settings(BaseSettings):
             "SECRET_KEY must be set, with at least 32 characters": len(self.secret_key) < 32,
             "TURNSTILE_SECRET must be set": not self.turnstile_secret,
             "TURNSTILE_SITE_KEY must be set": not self.turnstile_site_key,
-            "PROXY_SECRET must have at least 32 characters, or stay empty": 0 < len(self.proxy_secret) < 32,
             "SITE_URL must be the public https address": not self.site_url.startswith("https://"),
         }
         if any(wrong.values()):

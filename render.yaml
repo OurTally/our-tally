@@ -12,7 +12,7 @@ databases:
 
 services:
   - type: web
-    name: ourtally-api                      # the API. The pages are on Cloudflare: frontend/
+    name: ourtally
     runtime: docker
     region: frankfurt
     plan: free                              # 512 MB. It sleeps after 15 minutes without visitors
@@ -36,6 +36,4 @@ services:
       - {key: TURNSTILE_SITE_KEY, sync: false}
       - {key: TURNSTILE_SECRET, sync: false}
       - {key: CLIENT_IP_HEADER, value: CF-Connecting-IP}   # Cloudflare stands in front of Render and always writes it itself
-      - {key: SITE_URL, sync: false}        # the address that visitors use: the Worker's
-      - {key: PROXY_SECRET, sync: false}    # the same secret as the Worker has
       - {key: SEARCH_ON, value: "false"}

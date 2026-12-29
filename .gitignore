@@ -15,8 +15,3 @@
 node_modules/
 .venv/
 __pycache__/
-
-# Built by app/build_site.py
-frontend/dist/
-frontend/.wrangler/
-frontend/.dev.vars*
