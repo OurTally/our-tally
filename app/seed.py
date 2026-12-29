@@ -50,8 +50,16 @@ def load(c: Conn, data: bytes) -> bool:
                     copy.write(part)
             if table != "elections":  # its ids are words
                 c.execute(sql.SQL("SELECT setval(pg_get_serial_sequence({}, 'id'), (SELECT max(id) FROM {}))").format(table, sql.Identifier(table)))
+        opened = z.read(OPENED).decode()
+        # A seat opens only in an open election. One that is closed by now is open for this moment.
+        closed = c.execute("""SELECT id, status::text FROM elections WHERE status <> 'open' AND id IN
+                              (SELECT s.election_id FROM seats s JOIN jsonb_object_keys(%s::jsonb) k ON s.id = k::bigint)""", (opened,)).fetchall()
+        for e in closed:
+            c.execute("UPDATE elections SET status = 'open' WHERE id = %s", (e["id"],))
         c.execute("""UPDATE seats s SET opened_at = o.value::timestamptz FROM jsonb_each_text(%s::jsonb) o WHERE s.id = o.key::bigint""",
-                  (z.read(OPENED).decode(),))
+                  (opened,))
+        for e in closed:
+            c.execute("UPDATE elections SET status = %s::election_status WHERE id = %s", (e["status"], e["id"]))
     return True
 
 
