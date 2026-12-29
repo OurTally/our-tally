@@ -4,7 +4,7 @@
   "main": "worker.js",
   "compatibility_date": "2026-12-01",
   "workers_dev": true,
-  "vars": { "API": "https://ourtally-0and.onrender.com" }, // the secret PROXY_SECRET is set with `wrangler secret put`
+  "vars": { "API": "https://ourtally-api.onrender.com" }, // the secret PROXY_SECRET is set with `wrangler secret put`
   "assets": {
     "directory": "dist",
     "binding": "ASSETS",

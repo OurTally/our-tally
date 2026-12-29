@@ -30,7 +30,7 @@ async function fromApi(request, url, env, ctx) {
 
   const to = new URL(url); // never new URL(path, API): "//elsewhere" would be another host, and get our secret
   const api = new URL(env.API);
-  [to.protocol, to.host] = [api.protocol, api.host];
+  [to.protocol, to.hostname, to.port] = [api.protocol, api.hostname, api.port]; // `host` alone would keep our own port
   const headers = new Headers(request.headers);
   // The API believes the address only with the secret beside it. What a visitor writes there is always replaced.
   headers.set("OurTally-Visitor", request.headers.get("CF-Connecting-IP") ?? "");
