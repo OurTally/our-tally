@@ -165,3 +165,34 @@ def parties_by_seats(_: BrowserContext, page: Page) -> None:
     expect(page.get_by_text("Votes tallied in 2 of 2 seats")).to_be_visible()
     expect(table.locator("img")).to_have_count(1)
     shot(page, "parties", True)
+
+
+@flow
+def parties_from_the_menu(_: BrowserContext, page: Page) -> None:
+    page.goto(BASE + "/2027/mp")
+    if page.locator(".menu > summary").is_visible():
+        page.locator(".menu > summary").click()
+    page.locator("header nav:visible").get_by_role("link", name="Parties", exact=True).click()
+    expect(page.locator(".by-seat tbody th")).to_have_text(["Orange Democratic Movement", "Independent candidates"])
+    expect(page.locator("header nav [aria-current=page]")).to_have_text(["Parties", "Parties"])
+    expect(page.get_by_text("Votes tallied in 2 of 3 seats")).to_be_visible()
+    expect(page.locator(".by-seat td[data-seat=MCA]")).to_have_text(["–", "–"])  # no votes there yet, which is not 0
+    shot(page, "parties-all", True)
+    page.locator(".by-seat").get_by_role("link", name="Orange Democratic Movement").click()
+    expect(page.get_by_role("heading", name="Orange Democratic Movement")).to_be_visible()
+    expect(page.locator("#parties table tbody tr")).to_have_text(["President1075.0%", "MP1155.0%", "MCA–––"])
+
+
+@flow
+def a_party_by_region(_: BrowserContext, page: Page) -> None:
+    page.goto(BASE + "/2027/parties/odm")
+    regions = page.locator(".regions > li")
+    expect(regions.locator("summary")).to_have_text(["Coast1 of 2"])  # it opens at the MPs
+    page.locator(".orders").get_by_role("button", name="President").click()
+    expect(regions.locator("summary")).to_have_count(2)
+    regions.last.locator("summary").click()
+    county = regions.last.get_by_role("link", name="Mlima Mrefu")
+    expect(county).to_be_visible()
+    expect(regions.first.get_by_role("link")).to_have_count(0)  # closed
+    shot(page, "party-regions", True)
+    assert county.get_attribute("href") == "/2027/president/mlima-mrefu"

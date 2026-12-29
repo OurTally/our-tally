@@ -25,7 +25,7 @@ function trail(...steps) {
 
 function everyParty() {
   const seats = found.offices.filter((o) => o.office !== "president"), what = anyVotes() ? "led" : "candidates";
-  const cell = (p, o) => { const n = p.seats[o.office]?.[what] ?? 0; return h("td", { "data-seat": seatName(o.office) }, n ? h("b", {}, num(n)) : "0"); };
+  const cell = (p, o) => { const n = p.seats[o.office]?.[what] ?? 0; return h("td", { "data-seat": seatName(o.office) }, n ? h("b", {}, num(n)) : what === "led" && !o.voted ? "–" : "0"); };
   return [trail([election.name, `/${election.slug}`], [t("party.title")]), h("h1", {}, t("party.title")),
     h("p", {}, t(`party.shows_${what}`)),
     what === "led" && h("p", { class: "soft" }, t("party.voted", { n: seats.reduce((sum, o) => sum + o.voted, 0), all: seats.reduce((sum, o) => sum + o.races, 0) })),
