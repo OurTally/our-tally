@@ -220,7 +220,7 @@ export default {
 "party.voted": "Votes tallied in {n} of {all} seats",
 "party.independent": "Independent candidates",
 "party.none": "No party",
-"party.all": "Show all {n} parties",
+"party.all": "Show all {n}",
 
 "missing.title": "Page not found",
 

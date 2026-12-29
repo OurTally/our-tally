@@ -1,0 +1,31 @@
+/* How the parties do in a whole election */
+.page-parties main { max-width: 76rem; }
+.page-parties .trail { border-top: 0; }
+#parties { padding-top: 0; }
+#parties h1 { margin-top: 1.5rem; display: flex; align-items: center; gap: .9rem; }
+#parties h1 .symbol { width: 56px; height: 56px; }
+#parties h2 { margin-top: 2.5rem; }
+#parties tbody th a { display: block; }
+#parties tbody th a, #parties td a { color: inherit; }
+#parties td { white-space: nowrap; width: auto; }
+#parties .where { flex-wrap: wrap; justify-content: flex-start; gap: .4rem 1.25rem; margin-bottom: 1rem; }
+#parties summary { min-height: 3.25rem; display: flex; align-items: center; justify-content: space-between; gap: 1rem; color: var(--ink); }
+#parties summary::after { content: ""; flex: none; width: .55rem; height: .55rem; margin-right: .3rem; border: solid currentColor; border-width: 0 2px 2px 0; transform: translateY(-.2em) rotate(45deg); }
+#parties details[open] > summary::after { transform: translateY(.1em) rotate(225deg); }
+#parties summary > span { margin-left: auto; }
+.regions { list-style: none; padding: 0; margin: 0; max-width: none; border-top: 1px solid var(--rule); }
+.regions > li { margin: 0; border-bottom: 1px solid var(--rule); }
+.regions ul { list-style: none; padding: 0 0 .75rem 1.2rem; max-width: none; }
+.regions ul li { margin: 0; }
+.regions ul a { display: flex; justify-content: space-between; align-items: center; gap: 1rem; min-height: 3.25rem; }
+/* On a phone a party has its numbers below its name, each with the name of the seat. */
+@media (max-width: 47em) {
+  .by-seat, .by-seat tbody { display: block; }
+  .by-seat thead { display: none; }
+  .by-seat tbody tr { display: grid; grid-template-columns: 1fr 1fr; gap: .1rem 1.5rem; padding: .9rem 0; border-bottom: 1px solid var(--rule); }
+  #parties .by-seat th, #parties .by-seat td { display: flex; justify-content: space-between; align-items: baseline; padding: 0; border: 0; }
+  #parties .by-seat th { grid-column: 1 / -1; padding-bottom: .4rem; }
+  #parties .by-seat td { line-height: 1.6; }
+  #parties .by-seat td b { font-size: 1em; }
+  .by-seat td::before { content: attr(data-seat); font-weight: 400; }
+}

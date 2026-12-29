@@ -37,7 +37,7 @@ SECURITY = {
 LEVELS = 50  # that people can share
 TITLES = {  # pages for everyone have words of their own in web/text/en/search.js
     "station": "title.station", "form": "title.form", "compare": "title.compare", "review": "foot.reviewers", "admin": "title.admin",
-    "leaderboard": "leaders.title", "names": "names.title", "missing": "missing.title", "home": "home.title",
+    "leaderboard": "leaders.title", "names": "names.title", "parties": "party.title", "missing": "missing.title", "home": "home.title",
 }
 SEARCHED = ("faq", "find", "corrections", "downloads")  # with the results pages, all that search engines may show
 NOW = {"home": "/", "upcoming": "/", "station": "/find", "form": "/find", "compare": "/find"}  # the menu entry each page belongs to

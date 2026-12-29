@@ -37,6 +37,8 @@ def _menu(election: str, office: str, now: str, path: str) -> str:
     results = _link(f"/{election}", t("menu.home"), "page" if now == "/" else "")
     seats = [_link(_seat(election, office, o), t(f"office.{o}"), "true" if o == office else "") for o in OFFICES]
     by = election.startswith("by-") or path == "/by-elections"
+    if election and not by:
+        seats.append(_link(f"/{election}/parties", t("party.title"), "true" if path.startswith(f"/{election}/parties") else ""))
     seat = (office or OFFICES[0]).replace("_", "-")
     kinds = [_link(f"/{GENERAL}/{seat}", t("menu.general"), "true" if election and not by and election != LAST else ""),
              _link(f"/{LAST}/{seat}", t("menu.last_general"), "true" if election == LAST else ""),

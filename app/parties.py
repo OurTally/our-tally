@@ -8,6 +8,11 @@ from app.db import Row
 
 LISTED: list[Row] = json.loads((Path(__file__).parent / "parties.json").read_text())
 INDEPENDENT = "independent"
+NOTHING: Row = dict.fromkeys(("code", "name", "short", "colour", "symbol"))
+
+
+def _slug(text: str) -> str:
+    return re.sub("[^a-z0-9]+", "-", text.lower()).strip("-")
 
 
 def _letters(name: str) -> str:
@@ -18,9 +23,9 @@ BY_NAME = {_letters(name): p for p in LISTED for name in (p["name"], *p["also"])
 
 
 def party(name: str | None) -> Row:
-    """`code` is null for an independent candidate, and for a party that is not listed. That one keeps its own name."""
+    """`slug` is for the address of its page. `code` is null for an independent candidate, and for a party that is not listed. That one keeps its own name."""
     if not name or _letters(name) == INDEPENDENT:
-        return {"key": INDEPENDENT, "code": None, "name": None, "short": None, "colour": None, "symbol": None}
+        return {**NOTHING, "key": INDEPENDENT, "slug": INDEPENDENT}
     if p := BY_NAME.get(_letters(name)):
-        return {"key": p["code"], **{k: p[k] for k in ("code", "name", "short", "colour", "symbol")}}
-    return {"key": _letters(name), "code": None, "name": name, "short": name, "colour": None, "symbol": None}
+        return {"key": p["code"], "slug": _slug(p["short"]), **{k: p[k] for k in ("code", "name", "short", "colour", "symbol")}}
+    return {**NOTHING, "key": _slug(name), "slug": _slug(name), "name": name, "short": name}

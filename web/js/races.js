@@ -57,11 +57,11 @@ export function placeWords(p) {
 }
 
 /** In how many races each party leads and is behind. Before there are votes, how many candidates it has. */
-export function partyTable({ parties, places }, whole) {
+export function partyTable({ parties, places }, whole, election) {
   if (!parties.length) return [];
   const voted = places.filter((p) => p.leader || p.tie).length, shown = whole.on ? parties : parties.slice(0, FEW);
   const row = (p) => h("tr", {}, h("th", { scope: "row" }, h("span", { class: "party" }, swatch(p.colour ?? GREYS[0]), symbol(p.symbol),
-    h("span", {}, partyName(p), p.tied > 0 && h("span", { class: "soft" }, t("party.tied", { n: p.tied }))))), voted ? [h("td", {}, h("b", {}, num(p.led))), h("td", {}, num(p.behind))] : h("td", {}, h("b", {}, num(p.candidates))));
+    h("span", {}, election.slug.startsWith("by-") ? partyName(p) : h("a", { href: `/${election.slug}/parties/${p.slug}` }, partyName(p)), p.tied > 0 && h("span", { class: "soft" }, t("party.tied", { n: p.tied }))))), voted ? [h("td", {}, h("b", {}, num(p.led))), h("td", {}, num(p.behind))] : h("td", {}, h("b", {}, num(p.candidates))));
   return [h("div", { class: "heading" }, h("h2", {}, t("party.title"))),
     voted > 0 && h("p", { class: "soft" }, t("party.voted", { n: voted, all: places.length })),
     h("table", { class: "parties" }, h("thead", {}, h("tr", {}, (voted ? ["party.party", "party.led", "party.behind"] : ["party.party", "party.candidates"]).map((k) => h("th", { scope: "col" }, t(k))))), h("tbody", {}, shown.map(row))),
