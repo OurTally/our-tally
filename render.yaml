@@ -3,7 +3,7 @@
 # nothing is read there. The whole system on paid plans: ops/render-paid.yaml. More: ops/README.md.
 databases:
   - name: ourtally-db
-    region: singapore                       # the same for all, and fixed once made
+    region: frankfurt                       # the fastest from Kenya: 180 ms, Singapore 200. Fixed once made
     plan: free                              # 1 GB, and it ends 30 days after it was made
     postgresMajorVersion: "18"              # older ones lack what app/setup_kinds.py uses
     databaseName: ourtally
@@ -14,7 +14,7 @@ services:
   - type: web
     name: ourtally
     runtime: docker
-    region: singapore
+    region: frankfurt
     plan: free                              # 512 MB. It sleeps after 15 minutes without visitors
     autoDeployTrigger: checksPass
     healthCheckPath: /healthz
