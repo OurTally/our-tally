@@ -161,7 +161,7 @@ def one_left_edge(_: BrowserContext, page: Page) -> None:
 def parties_by_seats(_: BrowserContext, page: Page) -> None:
     page.goto(BASE + "/2027/mp")
     table = page.locator("table.parties")
-    expect(table.locator("tbody tr")).to_have_text(["Orange Democratic Movement11", "Independent candidates12"])
+    expect(table.locator("tbody tr")).to_have_text(["Orange Democratic Movement (ODM)11", "Independent candidates12"])
     expect(page.get_by_text("Votes tallied in 2 of 2 seats")).to_be_visible()
     expect(table.locator("img")).to_have_count(1)
     shot(page, "parties", True)
@@ -173,7 +173,7 @@ def parties_from_the_menu(_: BrowserContext, page: Page) -> None:
     if page.locator(".menu > summary").is_visible():
         page.locator(".menu > summary").click()
     page.locator("header nav:visible").get_by_role("link", name="Parties", exact=True).click()
-    expect(page.locator(".by-seat tbody th")).to_have_text(["Orange Democratic Movement", "Independent candidates"])
+    expect(page.locator(".by-seat tbody th")).to_have_text(["Orange Democratic Movement (ODM)", "Independent candidates"])
     expect(page.locator("header nav [aria-current=page]")).to_have_text(["Parties", "Parties"])
     expect(page.get_by_text("Votes tallied in 2 of 3 seats")).to_be_visible()
     expect(page.locator(".by-seat td[data-seat=MCA]")).to_have_text(["–", "–"])  # no votes there yet, which is not 0

@@ -2,7 +2,7 @@
 import { $, api, h, lastPart, load, named, num, openElections, resultsPage, show, t, titled } from "./common.js";
 import { share } from "./lead.js";
 import { change, inPlace, keepUp, quiet } from "./live.js";
-import { partyName } from "./races.js";
+import { fullName, partyName } from "./races.js";
 import { symbol } from "./symbol.js";
 import { addText } from "./text.js";
 import PARTIES from "../text/en/parties.js";
@@ -30,7 +30,7 @@ function everyParty() {
     h("p", {}, t(`party.shows_${what}`)),
     what === "led" && h("p", { class: "soft" }, t("party.voted", { n: seats.reduce((sum, o) => sum + o.voted, 0), all: seats.reduce((sum, o) => sum + o.races, 0) })),
     h("table", { class: "by-seat" }, h("thead", {}, h("tr", {}, h("th", { scope: "col" }, t("party.party")), seats.map((o) => h("th", { scope: "col" }, seatName(o.office))))),
-      h("tbody", {}, found.parties.map((p) => h("tr", {}, h("th", { scope: "row" }, h("span", { class: "party" }, mark(p), symbol(p.symbol), h("a", { href: page(p.slug) }, partyName(p)))),
+      h("tbody", {}, found.parties.map((p) => h("tr", {}, h("th", { scope: "row" }, h("span", { class: "party" }, mark(p), symbol(p.symbol), h("a", { href: page(p.slug) }, fullName(p)))),
         seats.map((o) => cell(p, o))))))];
 }
 
@@ -74,9 +74,9 @@ function byRegion(p) {
 
 function oneParty() {
   const p = found.party;
-  titled(partyName(p));
+  titled(fullName(p));
   return [trail([election.name, `/${election.slug}`], [t("party.title"), page()], [p.short ?? partyName(p)]),
-    h("h1", {}, symbol(p.symbol), partyName(p)), bySeat(p), byRegion(p)];
+    h("h1", {}, symbol(p.symbol), fullName(p)), bySeat(p), byRegion(p)];
 }
 
 const draw = () => show(box, one ? oneParty() : everyParty());

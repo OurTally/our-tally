@@ -16,6 +16,8 @@ export async function racesIn(election, office, path, v) {
 }
 
 export const partyName = (p) => p.name ?? t(p.key === "independent" ? "party.independent" : "party.none");
+/** "United Democratic Alliance (UDA)". */
+export const fullName = (p) => (p.short && p.short !== p.name ? `${p.name} (${p.short})` : partyName(p));
 const partyShort = (p) => p.short ?? partyName(p);
 
 /** Everyone who leads somewhere, most places first, each with a colour. In one race they are people, in many they are parties. */
@@ -61,7 +63,7 @@ export function partyTable({ parties, places }, whole, election) {
   if (!parties.length) return [];
   const voted = places.filter((p) => p.leader || p.tie).length, shown = whole.on ? parties : parties.slice(0, FEW);
   const row = (p) => h("tr", {}, h("th", { scope: "row" }, h("span", { class: "party" }, swatch(p.colour ?? GREYS[0]), symbol(p.symbol),
-    h("span", {}, election.slug.startsWith("by-") ? partyName(p) : h("a", { href: `/${election.slug}/parties/${p.slug}` }, partyName(p)), p.tied > 0 && h("span", { class: "soft" }, t("party.tied", { n: p.tied }))))), voted ? [h("td", {}, h("b", {}, num(p.led))), h("td", {}, num(p.behind))] : h("td", {}, h("b", {}, num(p.candidates))));
+    h("span", {}, election.slug.startsWith("by-") ? fullName(p) : h("a", { href: `/${election.slug}/parties/${p.slug}` }, fullName(p)), p.tied > 0 && h("span", { class: "soft" }, t("party.tied", { n: p.tied }))))), voted ? [h("td", {}, h("b", {}, num(p.led))), h("td", {}, num(p.behind))] : h("td", {}, h("b", {}, num(p.candidates))));
   return [h("div", { class: "heading" }, h("h2", {}, t("party.title"))),
     voted > 0 && h("p", { class: "soft" }, t("party.voted", { n: voted, all: places.length })),
     h("table", { class: "parties" }, h("thead", {}, h("tr", {}, (voted ? ["party.party", "party.led", "party.behind"] : ["party.party", "party.candidates"]).map((k) => h("th", { scope: "col" }, t(k))))), h("tbody", {}, shown.map(row))),
