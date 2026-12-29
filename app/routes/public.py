@@ -188,8 +188,9 @@ def results_in(c: Conn, election: str, seat: int, area: int | None) -> Row:
         one(c, "area", "SELECT 1 FROM areas WHERE id = %s AND election_id = %s", (area, election))
     read_all(c, everywhere(c, seat, area))
     found = totals(c, election, seat, area)[0]
+    held_on = one(c, "election", "SELECT held_on FROM elections WHERE id = %s", (election,))["held_on"]
     for k in found["candidates"]:
-        p = party(k["party"])
+        p = party(k["party"], held_on)
         k.update(party_colour=p["colour"], party_symbol=p["symbol"])
     return {"election": election, "area": area, "official": False, "number": known, **found,
             "updated_at": last_change(c, seat, area)}

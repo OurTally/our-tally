@@ -1,5 +1,6 @@
 """Who leads in each race, and how many races each party leads. A race nobody can judge yet must never be given to anyone."""
 # ruff: noqa: F401, F811 - fixtures are imported by name
+from datetime import date
 from typing import Any
 
 import pytest
@@ -80,6 +81,15 @@ def test_every_party_name_means_one_party() -> None:
     names = [_letters(n) for p in LISTED for n in (p["name"], *p["also"])]
     assert len(names) == len(set(names))
     assert party("A party nobody listed")["code"] is None and party("Independent")["key"] == "independent"
+
+
+def test_an_old_election_keeps_the_symbols_of_its_time() -> None:
+    name, then = "Party for Peace and Development", date(2022, 8, 9)
+    assert (party(name, then)["symbol"], party(name, date(2027, 8, 10))["symbol"]) == ("086-2022.webp", "086.webp")
+    assert (party("Muungano Party")["symbol"], party("The Mwananchi Party")["symbol"]) == ("050-2022.webp", "050.webp")
+    rows = [{"candidate": f"candidate_{i}", "name": f"Person {i}", "party": p, "held_on": then} for i, p in enumerate((name, ODM), 1)]
+    place, known = standing(PLACE, rows, {"candidate_1": 9, "candidate_2": 1})
+    assert {place["leader"]["party"]["symbol"], by_party([known])[0]["symbol"]} == {"086-2022.webp"}
 
 
 def test_every_party_has_its_own_address() -> None:

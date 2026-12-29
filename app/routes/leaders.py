@@ -50,8 +50,8 @@ def races_in(c: Conn, election: str, office: str, area: int | None = None) -> tu
     args: Row = {"e": election, "seat": None, "area": here["id"], "office": office}
     places, votes = c.execute(PLACES.format(part=part), args).fetchall(), part_votes(c, part, args)
     names: dict[int, list[Row]] = {}
-    for k in c.execute(f"""SELECT k.seat_id, 'candidate_' || k.ballot_order AS candidate, k.name, k.party FROM candidates k
-                           JOIN seats s ON s.id = k.seat_id WHERE s.id = ANY(%s) AND {OPEN_SEAT} ORDER BY k.ballot_order""",
+    for k in c.execute(f"""SELECT k.seat_id, 'candidate_' || k.ballot_order AS candidate, k.name, k.party, e.held_on FROM candidates k
+                           JOIN seats s ON s.id = k.seat_id JOIN elections e ON e.id = s.election_id WHERE s.id = ANY(%s) AND {OPEN_SEAT} ORDER BY k.ballot_order""",
                        (list({p["seat_id"] for p in places}),)):
         names.setdefault(k["seat_id"], []).append(k)
     for p in places:
@@ -67,7 +67,7 @@ def standing(p: Row, names: list[Row], votes: Row) -> tuple[Row, list[Row]]:
     tie = known and len(rows) > 1 and rows[0]["votes"] == rows[1]["votes"]
     first = rows[0] if known and not tie else None
     return {**p, "tie": tie, "leader": first and {
-        "name": first["name"], "called": short_name(first, rows), "party": party(first["party"]), "votes": first["votes"],
+        "name": first["name"], "called": short_name(first, rows), "party": party(first["party"], first.get("held_on")), "votes": first["votes"],
         "ahead_by": first["votes"] - rows[1]["votes"] if len(rows) > 1 else None}}, rows
 
 
@@ -80,7 +80,7 @@ def by_party(races: list[list[Row]]) -> list[Row]:
     found: dict[str, Row] = {}
     for rows in races:
         for k in rows:
-            p = party(k["party"])
+            p = party(k["party"], k.get("held_on"))
             n = found.setdefault(p["key"], {**p, "candidates": 0, "led": 0, "tied": 0, "behind": 0, "votes": None})
             n["candidates"] += 1
             if k["votes"] is not None:
