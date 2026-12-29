@@ -3,7 +3,7 @@
 # nothing is read there. The whole system on paid plans: ops/render-paid.yaml. More: ops/README.md.
 databases:
   - name: ourtally-db
-    region: frankfurt                       # the nearest to Kenya
+    region: singapore                       # the same for all, and fixed once made
     plan: free                              # 1 GB, and it ends 30 days after it was made
     postgresMajorVersion: "18"              # older ones lack what app/setup_kinds.py uses
     databaseName: ourtally
@@ -14,7 +14,7 @@ services:
   - type: web
     name: ourtally
     runtime: docker
-    region: frankfurt
+    region: singapore
     plan: free                              # 512 MB. It sleeps after 15 minutes without visitors
     autoDeployTrigger: checksPass
     healthCheckPath: /healthz

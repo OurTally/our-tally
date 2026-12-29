@@ -2,7 +2,7 @@
 # All of OurTally on paid plans: when making the Blueprint, give ops/render-paid.yaml as its path. More: ops/README.md.
 databases:
   - name: ourtally-db
-    region: frankfurt                       # the nearest to Kenya
+    region: singapore                       # the same for all, and fixed once made
     plan: 0.5c-1g
     postgresMajorVersion: "18"              # older ones lack what app/setup_kinds.py uses
     databaseName: ourtally
@@ -21,7 +21,7 @@ services:
   - type: worker                            # looks after the others, and sets up the database before each deploy
     name: ourtally-watch
     runtime: docker
-    region: frankfurt
+    region: singapore
     plan: 0.5c-512mb
     autoDeployTrigger: checksPass
     preDeployCommand: ./ops/render_setup.sh
@@ -43,7 +43,7 @@ services:
   - type: web
     name: ourtally
     runtime: docker
-    region: frankfurt
+    region: singapore
     plan: 1c-2g
     autoDeployTrigger: checksPass
     healthCheckPath: /healthz
@@ -66,7 +66,7 @@ services:
   - type: worker                            # queue 1. It opens untrusted files. Render cannot cut it off from the internet
     name: ourtally-preprocess
     runtime: docker
-    region: frankfurt
+    region: singapore
     plan: 1c-2g
     autoDeployTrigger: checksPass
     dockerCommand: python -m app.workers.run preprocess
@@ -85,7 +85,7 @@ services:
   - type: worker                            # queues 2 and 3: AI reading
     name: ourtally-readers
     runtime: docker
-    region: frankfurt
+    region: singapore
     plan: 1c-2g
     autoDeployTrigger: checksPass
     dockerCommand: python -m app.workers.run first_pass second_pass
